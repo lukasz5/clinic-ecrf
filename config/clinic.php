@@ -1,0 +1,127 @@
+<?php
+
+return [
+    'domain' => env('CLINIC_DOMAIN', 'clinic.strefaankiet.pl'),
+    // Zone for study-level times; a site's own zone is used for its records.
+    'display_timezone' => env('CLINIC_DISPLAY_TIMEZONE', 'Europe/Warsaw'),
+    'public_marketing_only' => env('CLINIC_PUBLIC_MARKETING_ONLY', false),
+    'studio' => [
+        'maker_url' => env('CLINIC_STUDIO_MAKER_URL', 'https://clinic.strefaankiet.pl/studio/maker/'),
+        'reader_url' => env('CLINIC_STUDIO_READER_URL', 'https://clinic.strefaankiet.pl/studio/reader/'),
+    ],
+    'auth' => [
+        'mfa_required' => env('CLINIC_MFA_REQUIRED', false),
+    ],
+    'core' => [
+        'base_url' => env('STREFAANKIET_CORE_URL'),
+        'oidc_issuer' => env('STREFAANKIET_OIDC_ISSUER'),
+        'client_id' => env('STREFAANKIET_OIDC_CLIENT_ID'),
+    ],
+    'release' => [
+        'require_independent_approval' => env('ECRF_REQUIRE_INDEPENDENT_APPROVAL', true),
+        'require_active_study_build' => env('ECRF_REQUIRE_ACTIVE_STUDY_BUILD', true),
+        'require_data_management_signature_before_lock' => env('ECRF_REQUIRE_DM_SIGNATURE_BEFORE_LOCK', true),
+        'require_registered_consent_document' => env('ECRF_REQUIRE_REGISTERED_CONSENT_DOCUMENT', true),
+    ],
+    'hl7_gate' => [
+        'signature_tolerance_seconds' => env('HL7_GATE_SIGNATURE_TOLERANCE', 300),
+        'payload_retention_hours' => env('HL7_GATE_PAYLOAD_RETENTION_HOURS', 168),
+        'max_payload_bytes' => env('HL7_GATE_MAX_PAYLOAD_BYTES', 1048576),
+        'hl7_v2_max_segments' => env('HL7_GATE_V2_MAX_SEGMENTS', 2000),
+        'hl7_v2_max_fields' => env('HL7_GATE_V2_MAX_FIELDS', 250),
+        'hl7_v2_allowed_message_types' => ['ORU^R01'],
+        'hl7_v2_allowed_segments' => ['MSH', 'PID', 'OBR', 'OBX'],
+        'hl7_v2_allowed_value_types' => ['NM', 'SN', 'CE', 'CWE', 'DT', 'DTM', 'TS'],
+        // FHIR remains a controlled local staging subset. Broader resource
+        // support requires a separately versioned interface contract.
+        'default_resource_types' => ['Bundle', 'Observation'],
+        'quarantine_resource_types' => ['Patient', 'RelatedPerson'],
+        'fhir_allowed_elements' => [
+            'Bundle' => ['resourceType', 'id', 'meta', 'type', 'timestamp', 'entry'],
+            'Observation' => [
+                'resourceType', 'id', 'meta', 'status', 'category', 'code', 'subject',
+                'effectiveDateTime', 'effectivePeriod', 'issued', 'valueQuantity',
+                'valueInteger', 'valueDecimal', 'valueBoolean',
+                'interpretation', 'referenceRange', 'method', 'specimen', 'performer',
+                'dataAbsentReason', 'bodySite',
+            ],
+        ],
+    ],
+    'crf' => [
+        'max_payload_bytes' => env('ECRF_MAX_FORM_PAYLOAD_BYTES', 1048576),
+    ],
+    'participant_gateway' => [
+        'max_payload_bytes' => env('ECRF_PARTICIPANT_MAX_PAYLOAD_BYTES', 1048576),
+        'direct_crf_write' => false,
+        'direct_consent_activation' => false,
+    ],
+    'archive' => [
+        'disk' => env('ECRF_ARCHIVE_DISK', 'local'),
+        'provider_id' => env('ECRF_ARCHIVE_PROVIDER_ID'),
+        'receipt_public_key' => env('ECRF_ARCHIVE_RECEIPT_PUBLIC_KEY'),
+    ],
+    'privacy' => [
+        'contract_version' => 'clinic-privacy-ops.v1',
+        'enforce_policy' => env('ECRF_PRIVACY_ENFORCE_POLICY', false),
+        'capture_purpose_code' => env('ECRF_PRIVACY_CAPTURE_PURPOSE', 'clinical_research'),
+        'capture_record_class' => env('ECRF_PRIVACY_CAPTURE_RECORD_CLASS', 'clinical_source_data'),
+        'export_default_purpose' => env('ECRF_PRIVACY_EXPORT_PURPOSE', 'clinical_research'),
+        'export_default_recipient' => env('ECRF_PRIVACY_EXPORT_RECIPIENT', 'sponsor_authorized'),
+        'export_default_record_class' => env('ECRF_PRIVACY_EXPORT_RECORD_CLASS', 'clinical_export'),
+        'export_default_transfer' => env('ECRF_PRIVACY_EXPORT_TRANSFER'),
+        'rights_record_class' => env('ECRF_PRIVACY_RIGHTS_RECORD_CLASS', 'data_subject_rights'),
+        'integration_purpose_code' => env('ECRF_PRIVACY_INTEGRATION_PURPOSE', 'clinical_integration_staging'),
+        'integration_record_class' => env('ECRF_PRIVACY_INTEGRATION_RECORD_CLASS', 'clinical_integration_staging'),
+        'participant_record_class' => env('ECRF_PRIVACY_PARTICIPANT_RECORD_CLASS', 'participant_evidence'),
+        'integration_recipient_code' => env('ECRF_PRIVACY_INTEGRATION_RECIPIENT', 'clinic_ecrf'),
+        'safety_purpose_code' => env('ECRF_PRIVACY_SAFETY_PURPOSE', 'safety_legal_obligation'),
+        'safety_record_class' => env('ECRF_PRIVACY_SAFETY_RECORD_CLASS', 'safety_data'),
+        'ai_purpose_prefix' => env('ECRF_PRIVACY_AI_PURPOSE_PREFIX', 'clinical_ai_assistance'),
+        'ai_record_class' => env('ECRF_PRIVACY_AI_RECORD_CLASS', 'ai_assistance'),
+        'ai_recipient_code' => env('ECRF_PRIVACY_AI_RECIPIENT', 'clinical_ai_broker'),
+        'ai_transfer_code' => env('ECRF_PRIVACY_AI_TRANSFER', 'approved_ai_region'),
+        'artifact_disk' => env('ECRF_PRIVACY_ARTIFACT_DISK', 'local'),
+        'adapter' => [
+            'identifier' => env('ECRF_PRIVACY_ADAPTER_ID'),
+            'shared_secret' => env('ECRF_PRIVACY_ADAPTER_SHARED_SECRET'),
+            'signature_tolerance_seconds' => env('ECRF_PRIVACY_SIGNATURE_TOLERANCE', 300),
+        ],
+        'host' => [
+            'endpoint' => env('ECRF_PRIVACY_HOST_ENDPOINT'),
+            'approved_host' => env('ECRF_PRIVACY_HOST_APPROVED_HOST'),
+            'approved_port' => env('ECRF_PRIVACY_HOST_APPROVED_PORT', 443),
+            'approved_path' => env('ECRF_PRIVACY_HOST_APPROVED_PATH', '/events'),
+            'timeout_seconds' => env('ECRF_PRIVACY_HOST_TIMEOUT_SECONDS', 15),
+            'max_attempts' => env('ECRF_PRIVACY_HOST_MAX_ATTEMPTS', 8),
+            'claim_lease_seconds' => env('ECRF_PRIVACY_HOST_CLAIM_LEASE_SECONDS', 120),
+            'retry_base_seconds' => env('ECRF_PRIVACY_HOST_RETRY_BASE_SECONDS', 30),
+            'processor_notify_minutes' => env('ECRF_PRIVACY_PROCESSOR_NOTIFY_MINUTES', 60),
+        ],
+    ],
+    'ai' => [
+        'enabled' => env('CLINICAL_AI_ENABLED', false),
+        'allow_raw_clinical_data' => false,
+        'human_review_required' => true,
+        'autonomous_mutations' => false,
+        'broker_provider' => env('CLINICAL_AI_BROKER_PROVIDER', 'strefaankiet-ai-broker'),
+        'broker_url' => env('CLINICAL_AI_BROKER_URL'),
+        'broker_shared_secret' => env('CLINICAL_AI_BROKER_SHARED_SECRET'),
+        'approved_broker_hosts' => array_values(array_filter(array_map(
+            static fn (string $host): string => strtolower(trim($host)),
+            explode(',', (string) env('CLINICAL_AI_APPROVED_BROKER_HOSTS', '')),
+        ))),
+        'data_region' => env('CLINICAL_AI_DATA_REGION'),
+        'retention_mode' => env('CLINICAL_AI_RETENTION_MODE', 'zero_retention'),
+        'timeout_seconds' => env('CLINICAL_AI_TIMEOUT_SECONDS', 30),
+        'max_input_bytes' => env('CLINICAL_AI_MAX_INPUT_BYTES', 262144),
+        'max_output_bytes' => env('CLINICAL_AI_MAX_OUTPUT_BYTES', 262144),
+        'allowed_use_cases' => [
+            'protocol_to_crf_draft', 'form_lint', 'edit_check_draft',
+            'query_draft', 'coding_suggestion', 'anomaly_triage',
+        ],
+        'prohibited_use_cases' => [
+            'eligibility_decision', 'randomization_decision', 'dose_decision',
+            'autonomous_safety_assessment', 'autonomous_query_close', 'unblinding',
+        ],
+    ],
+];

@@ -1,0 +1,160 @@
+name: Clinic eCRF CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: docker
+    container: ghcr.io/catthehacker/ubuntu:act-22.04@sha256:b40b8af93baee90b83f29c834440873300c8478809535786dbf79fa836c086ac
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:742f40ea20b9ff2ff31db5458d127452988a2164df9e17441e191f3b72252193
+        env:
+          POSTGRES_DB: clinic_ecrf_test
+          POSTGRES_USER: clinic
+          POSTGRES_PASSWORD: clinic-test-password
+        options: >-
+          --health-cmd "pg_isready -U clinic -d clinic_ecrf_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: https://github.com/shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: '8.4'
+          extensions: dom, mbstring, pdo_pgsql, pdo_sqlite, sodium, xml, zip
+          coverage: none
+      - uses: https://data.forgejo.org/actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist
+      - name: Install, build and audit frontend
+        run: |
+          npm ci
+          npm run wiki:check
+          npm run build
+          test -f public/build/manifest.json
+          npm audit --audit-level=high
+      - name: Configure test environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+      - name: Backend tests on SQLite
+        run: php artisan test
+      - name: Make the PostgreSQL service resolvable
+        # The runner attaches job and service containers to Docker's default
+        # bridge, which has no DNS aliases, so "postgres" may not resolve.
+        # Map the name to this task's own service container in that case.
+        run: |
+          set -eu
+          if ! getent hosts postgres >/dev/null 2>&1; then
+            task="$(docker inspect --format '{{.Name}}' "$(hostname)" | sed -n 's#^/\(FORGEJO-ACTIONS-TASK-[0-9]*\)_.*#\1#p')"
+            test -n "$task"
+            service="$(docker ps --filter "name=${task}-" --format '{{.Names}} {{.Image}}' | awk '$2 ~ /^postgres:/ { print $1 }')"
+            test "$(printf '%s\n' "$service" | grep -c .)" -eq 1
+            host="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$service")"
+            test -n "$host"
+            echo "$host postgres" >> /etc/hosts
+          fi
+          getent hosts postgres
+      - name: Backend and PostgreSQL integrity tests
+        env:
+          DB_HOST: postgres
+        run: vendor/bin/phpunit --configuration phpunit.pgsql.xml
+      - name: SQLite regulated-wave rollback and re-apply
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: database/ci-lifecycle.sqlite
+        run: |
+          install -m 600 /dev/null database/ci-lifecycle.sqlite
+          php artisan migrate --force
+          php artisan migrate:rollback --step=14 --force
+          php artisan migrate --force
+          php artisan migrate:status
+      - name: PostgreSQL upgrade migration from Foundation 0.1
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: postgres
+          DB_PORT: 5432
+          DB_DATABASE: clinic_ecrf_test
+          DB_USERNAME: clinic
+          DB_PASSWORD: clinic-test-password
+        run: |
+          php artisan db:wipe --database=pgsql --force
+          php artisan migrate --database=pgsql --path=database/migrations/0001_01_01_000000_create_users_table.php --force
+          php artisan migrate --database=pgsql --path=database/migrations/0001_01_01_000001_create_cache_table.php --force
+          php artisan migrate --database=pgsql --path=database/migrations/0001_01_01_000002_create_jobs_table.php --force
+          php artisan migrate --database=pgsql --path=database/migrations/2026_07_13_000001_create_clinical_domain.php --force
+          php artisan migrate --database=pgsql --force
+          php artisan migrate:status --database=pgsql
+      - name: PostgreSQL regulated-wave rollback and re-apply
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: postgres
+          DB_PORT: 5432
+          DB_DATABASE: clinic_ecrf_test
+          DB_USERNAME: clinic
+          DB_PASSWORD: clinic-test-password
+        run: |
+          php artisan migrate:rollback --database=pgsql --step=14 --force
+          php artisan migrate --database=pgsql --force
+          php artisan migrate:status --database=pgsql
+      - name: PHP style
+        run: vendor/bin/pint --test
+      - name: Composer metadata and vulnerability audit
+        run: |
+          composer validate --no-check-publish
+          composer audit --locked
+      - name: Validate k6 load-test contracts without traffic
+        run: |
+          docker run --rm --interactive grafana/k6:0.54.0@sha256:1f40432b1cbe7234e977f96c362c9bc550a2d2b583d014dd8669fe40d3e9e755 inspect - < tests/load/baseline.js
+          docker run --rm --interactive grafana/k6:0.54.0@sha256:1f40432b1cbe7234e977f96c362c9bc550a2d2b583d014dd8669fe40d3e9e755 inspect - < tests/load/integration.js
+
+  image-smoke:
+    runs-on: docker
+    container: ghcr.io/catthehacker/ubuntu:act-22.04@sha256:b40b8af93baee90b83f29c834440873300c8478809535786dbf79fa836c086ac
+    timeout-minutes: 30
+    needs: verify
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Validate production Compose release contract
+        run: |
+          docker compose -f docker-compose.production.yml config --no-interpolate --quiet
+          docker compose -f docker-compose.production.yml config --no-interpolate --services | grep -Fx release-gate
+          docker compose -f docker-compose.production.yml config --no-interpolate | grep -F clinic:production-preflight
+          docker compose -f docker-compose.production.yml config --format json --no-interpolate | python3 -c 'import json, sys; c = json.load(sys.stdin); assert c["services"]["web"]["depends_on"]["release-gate"]["condition"] == "service_completed_successfully"; assert "profiles" not in c["services"]["release-gate"]'
+      - name: Build application image
+        run: docker build --target runtime --tag clinic-ecrf:ci .
+      - name: Build web image
+        run: docker build --target web --tag clinic-ecrf-web:ci .
+      - name: Runtime smoke checks
+        run: |
+          docker run --rm clinic-ecrf:ci php artisan --version
+          docker run --rm clinic-ecrf:ci php artisan clinic:readiness --help
+          docker run --rm clinic-ecrf:ci php artisan clinic:audit-chain-sweep --help
+          docker run --rm clinic-ecrf:ci php artisan clinic:production-preflight --help
+          docker run --rm --add-host app:127.0.0.1 clinic-ecrf-web:ci nginx -t
+      - name: Produce release artifact inventory
+        run: |
+          mkdir -p artifacts
+          docker image inspect clinic-ecrf:ci > artifacts/runtime-image-inspect.json
+          docker image inspect clinic-ecrf-web:ci > artifacts/web-image-inspect.json
+          sha256sum composer.lock package-lock.json Dockerfile docker-compose.production.yml > artifacts/build-inputs.sha256
+          cp composer.lock artifacts/composer-dependencies.json
+          cp package-lock.json artifacts/npm-dependencies.json
+          printf '%s\n' 'SBOM/container scan and image signing remain mandatory release-environment gates.' > artifacts/RELEASE-GATES.txt
+      - uses: https://data.forgejo.org/actions/upload-artifact@c6a3b2bd78b3985e4b2f15397fec357f0fd808de # v3.2.2-node20
+        with:
+          name: clinic-ecrf-release-inventory
+          path: artifacts
+          retention-days: 30

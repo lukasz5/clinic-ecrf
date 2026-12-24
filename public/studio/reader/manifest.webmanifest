@@ -1,0 +1,19 @@
+{
+  "name": "eCRF Studio Reader — Sandbox",
+  "short_name": "eCRF Reader",
+  "description": "Lokalny, prywatny sandbox do testowania pakietów clinic-crf.",
+  "lang": "pl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7fa",
+  "theme_color": "#102a43",
+  "icons": [
+    {
+      "src": "./strefabadan-favicon-v2.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

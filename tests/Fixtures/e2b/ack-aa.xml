@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MCCI_IN000002UV01 xmlns="urn:hl7-org:v3">
+  <acknowledgement typeCode="AA">
+    <targetMessage><id extension="E2B-1-PV20260001-V1-ABCDEF1234567890"/></targetMessage>
+  </acknowledgement>
+</MCCI_IN000002UV01>

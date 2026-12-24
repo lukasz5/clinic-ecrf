@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clinic.strefaankiet.pl/schemas/clinic-crf-package.v1.schema.json",
+  "title": "Clinic CRF package v1",
+  "description": "Portable project envelope exchanged by Clinic eCRF Maker and Reader. Presentation is optional and is reconstructed deterministically when omitted.",
+  "$comment": "Field references, section assignment, option-label membership and integrity hashes are additionally checked by the runtime because they are relational constraints.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "form", "definition", "provenance"],
+  "properties": {
+    "format": {
+      "const": "clinic-crf-package.v1"
+    },
+    "form": {
+      "$ref": "#/$defs/form"
+    },
+    "definition": {
+      "$ref": "clinic-crf.v2.schema.json"
+    },
+    "presentation": {
+      "$ref": "#/$defs/presentation"
+    },
+    "provenance": {
+      "$ref": "#/$defs/provenance"
+    },
+    "integrity": {
+      "$ref": "#/$defs/integrity"
+    }
+  },
+  "$defs": {
+    "fieldPath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^(?!(?:constructor|prototype)(?:\\.|$))(?!.*\\.(?:constructor|prototype)(?:\\.|$))[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$"
+    },
+    "form": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "name", "version"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "^[A-Z][A-Z0-9_-]{0,59}$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 255,
+          "pattern": "\\S"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      }
+    },
+    "presentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["default_locale", "sections"],
+      "properties": {
+        "default_locale": {
+          "type": "string",
+          "pattern": "^[a-z]{2}(?:-[A-Z]{2})?$"
+        },
+        "sections": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/section"
+          }
+        },
+        "fields": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/fieldPath"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/fieldPresentation"
+          }
+        }
+      }
+    },
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "field_paths"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-z][a-z0-9_-]{0,79}$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "\\S"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "field_paths": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/fieldPath"
+          }
+        }
+      }
+    },
+    "fieldPresentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "help_text": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "placeholder": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "option_labels": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "\\S"
+          }
+        },
+        "width": {
+          "enum": ["full", "half"]
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["generator", "generator_version", "exported_at"],
+      "properties": {
+        "generator": {
+          "type": "string",
+          "maxLength": 120,
+          "pattern": "\\S"
+        },
+        "generator_version": {
+          "type": "string",
+          "maxLength": 60,
+          "pattern": "\\S"
+        },
+        "exported_at": {
+          "type": "string",
+          "maxLength": 80,
+          "format": "date-time"
+        }
+      }
+    },
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "definition_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  }
+}

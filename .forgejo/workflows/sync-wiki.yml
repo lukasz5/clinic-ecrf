@@ -1,0 +1,96 @@
+name: Synchronizacja Forgejo Wiki
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - docs/wiki/**
+      - docs/forgejo-wiki.md
+      - scripts/validate-wiki.mjs
+      - package.json
+      - .forgejo/workflows/sync-wiki.yml
+  workflow_dispatch:
+
+concurrency:
+  group: clinic-ecrf-wiki-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: docker
+    container: node:24-bookworm@sha256:5711a0d445a1af54af9589066c646df387d1831a608226f4cd694fc59e745059
+    timeout-minutes: 15
+
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Zainstaluj narzędzia publikacyjne
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git openssh-client
+          rm -rf /var/lib/apt/lists/*
+
+      - name: Sprawdź strukturę i odnośniki wiki
+        run: node scripts/validate-wiki.mjs
+
+      - name: Synchronizuj repozytorium wiki
+        env:
+          WIKI_REMOTE_URL: ${{ secrets.WIKI_REMOTE_URL }}
+          WIKI_SSH_PRIVATE_KEY: ${{ secrets.WIKI_SSH_PRIVATE_KEY }}
+          WIKI_SSH_KNOWN_HOSTS: ${{ secrets.WIKI_SSH_KNOWN_HOSTS }}
+        run: |
+          set -eu
+
+          if [ -z "${WIKI_REMOTE_URL:-}" ]; then
+            echo "WIKI_REMOTE_URL nie jest skonfigurowany. Pomijam synchronizację wiki."
+            exit 0
+          fi
+
+          case "$WIKI_REMOTE_URL" in
+            ssh://*|git@*)
+              if [ -z "${WIKI_SSH_PRIVATE_KEY:-}" ]; then
+                echo "WIKI_REMOTE_URL używa SSH, ale brakuje WIKI_SSH_PRIVATE_KEY."
+                exit 1
+              fi
+
+              if [ -z "${WIKI_SSH_KNOWN_HOSTS:-}" ]; then
+                echo "WIKI_REMOTE_URL używa SSH, ale brakuje WIKI_SSH_KNOWN_HOSTS."
+                exit 1
+              fi
+
+              mkdir -p "$HOME/.ssh"
+              chmod 700 "$HOME/.ssh"
+              printf '%s\n' "$WIKI_SSH_PRIVATE_KEY" > "$HOME/.ssh/wiki_key"
+              printf '%s\n' "$WIKI_SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+              chmod 600 "$HOME/.ssh/wiki_key"
+              chmod 644 "$HOME/.ssh/known_hosts"
+              export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/wiki_key -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o StrictHostKeyChecking=yes"
+              ;;
+          esac
+
+          workdir="$(mktemp -d)"
+          git clone "$WIKI_REMOTE_URL" "$workdir/wiki"
+
+          find "$workdir/wiki" -mindepth 1 \
+            ! -name '.git' \
+            ! -path "$workdir/wiki/.git/*" \
+            -exec rm -rf {} +
+
+          cp -R docs/wiki/. "$workdir/wiki/"
+
+          cd "$workdir/wiki"
+          git config user.name "Forgejo Actions"
+          git config user.email "actions@forgejo.local"
+          git add .
+
+          if git diff --cached --quiet; then
+            echo "Wiki jest aktualne."
+            exit 0
+          fi
+
+          git commit -m "Aktualizacja podręcznika eCRF z repozytorium"
+          git push --porcelain origin HEAD

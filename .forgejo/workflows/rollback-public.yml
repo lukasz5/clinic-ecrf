@@ -1,0 +1,163 @@
+name: Controlled Clinic eCRF public-site rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type ROLLBACK to restore the previous public site image
+        required: true
+        type: string
+      public_image_reference:
+        description: Optional signed public image@sha256 digest; empty uses previous state
+        required: false
+        type: string
+      release:
+        description: Required release identifier when an explicit image is supplied
+        required: false
+        type: string
+
+concurrency:
+  group: clinic-ecrf-public
+  cancel-in-progress: false
+
+env:
+  CONTAINER_REGISTRY: ${{ vars.CONTAINER_REGISTRY || 'git.strefabadan.pl' }}
+  PUBLIC_CONTAINER_IMAGE: ${{ vars.PUBLIC_CONTAINER_IMAGE || 'strefa-ankiet/ecrf-public' }}
+  PUBLIC_URL: ${{ vars.PUBLIC_URL || 'https://clinic.strefaankiet.pl' }}
+  PUBLIC_DOMAIN: ${{ vars.PUBLIC_DOMAIN || 'clinic.strefaankiet.pl' }}
+
+jobs:
+  rollback:
+    name: Restore a verified public image
+    if: ${{ github.ref == 'refs/heads/master' }}
+    runs-on: docker
+    container: ghcr.io/catthehacker/ubuntu:act-22.04@sha256:b40b8af93baee90b83f29c834440873300c8478809535786dbf79fa836c086ac
+    timeout-minutes: 30
+    environment: production
+
+    steps:
+      - name: Checkout public deployment bundle
+        uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: master
+          persist-credentials: false
+
+      - name: Validate rollback request
+        env:
+          CONFIRMATION: ${{ github.event.inputs.confirmation }}
+          PUBLIC_REFERENCE: ${{ github.event.inputs.public_image_reference }}
+          RELEASE: ${{ github.event.inputs.release }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          REGISTRY_READ_TOKEN: ${{ secrets.REGISTRY_READ_TOKEN }}
+          COSIGN_PUBLIC_KEY: ${{ secrets.COSIGN_PUBLIC_KEY }}
+        run: |
+          set -eu
+          test "$CONFIRMATION" = "ROLLBACK"
+          test -n "$DEPLOY_HOST"
+          test -n "$DEPLOY_USER"
+          test -n "$DEPLOY_PATH"
+          test -n "$DEPLOY_SSH_KEY"
+          test -n "$DEPLOY_KNOWN_HOSTS"
+          test -n "$REGISTRY_USERNAME"
+          test -n "$REGISTRY_READ_TOKEN"
+          test -n "$COSIGN_PUBLIC_KEY"
+          case "$DEPLOY_HOST" in ''|*[!A-Za-z0-9.:-]*) exit 1 ;; esac
+          case "$DEPLOY_USER" in ''|*[!A-Za-z0-9_.-]*) exit 1 ;; esac
+          case "${DEPLOY_PORT:-22}" in ''|*[!0-9]*) exit 1 ;; esac
+          case "$DEPLOY_PATH" in /*) ;; *) exit 1 ;; esac
+          case "$DEPLOY_PATH" in *[!A-Za-z0-9_./-]*) exit 1 ;; esac
+          case "$REGISTRY_USERNAME" in *[!A-Za-z0-9_.@-]*) exit 1 ;; esac
+          case "$PUBLIC_URL" in https://*) ;; *) exit 1 ;; esac
+          case "$PUBLIC_DOMAIN" in ''|*[!A-Za-z0-9.-]*) exit 1 ;; esac
+          if [ -n "$PUBLIC_REFERENCE$RELEASE" ]; then
+            test -n "$PUBLIC_REFERENCE"
+            test -n "$RELEASE"
+            case "$PUBLIC_REFERENCE" in "$CONTAINER_REGISTRY/$PUBLIC_CONTAINER_IMAGE"@sha256:*) ;; *) exit 1 ;; esac
+            digest="${PUBLIC_REFERENCE#*@sha256:}"
+            test "${#digest}" -eq 64
+            case "$digest" in *[!0-9a-f]*) exit 1 ;; esac
+            case "$RELEASE" in *[!A-Za-z0-9._-]*|'') exit 1 ;; esac
+          fi
+
+      - name: Log in for explicit signature verification
+        if: ${{ github.event.inputs.public_image_reference != '' }}
+        uses: https://github.com/docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ${{ env.CONTAINER_REGISTRY }}
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_READ_TOKEN }}
+
+      - name: Install Cosign
+        if: ${{ github.event.inputs.public_image_reference != '' }}
+        uses: https://github.com/sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        with:
+          cosign-release: v3.0.6
+
+      - name: Verify explicit public image signature
+        if: ${{ github.event.inputs.public_image_reference != '' }}
+        env:
+          PUBLIC_REFERENCE: ${{ github.event.inputs.public_image_reference }}
+          COSIGN_PUBLIC_KEY: ${{ secrets.COSIGN_PUBLIC_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+        run: |
+          printf '%s\n' "$COSIGN_PUBLIC_KEY" > /tmp/clinic-ecrf-cosign.pub
+          cosign verify --key /tmp/clinic-ecrf-cosign.pub "$PUBLIC_REFERENCE"
+          rm -f /tmp/clinic-ecrf-cosign.pub
+
+      - name: Configure pinned SSH host
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/deploy_key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/deploy_key"
+          chmod 644 "$HOME/.ssh/known_hosts"
+
+      - name: Upload current public deployment bundle
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          port="${DEPLOY_PORT:-22}"
+          tar -czf deployment-public-bundle.tgz docker-compose.public.yml ops/deploy-public.sh ops/rollback-public.sh
+          ssh -i "$HOME/.ssh/deploy_key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$port" "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH'"
+          scp -i "$HOME/.ssh/deploy_key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -P "$port" deployment-public-bundle.tgz "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/deployment-public-bundle.tgz"
+          ssh -i "$HOME/.ssh/deploy_key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$port" "$DEPLOY_USER@$DEPLOY_HOST" "cd '$DEPLOY_PATH' && tar -xzf deployment-public-bundle.tgz && chmod 700 ops/deploy-public.sh ops/rollback-public.sh"
+
+      - name: Authenticate deployment host to registry
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          REGISTRY_READ_TOKEN: ${{ secrets.REGISTRY_READ_TOKEN }}
+        run: |
+          port="${DEPLOY_PORT:-22}"
+          printf '%s\n' "$REGISTRY_READ_TOKEN" | ssh -i "$HOME/.ssh/deploy_key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$port" "$DEPLOY_USER@$DEPLOY_HOST" "docker login '$CONTAINER_REGISTRY' --username '$REGISTRY_USERNAME' --password-stdin"
+
+      - name: Roll back public site
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          PUBLIC_REFERENCE: ${{ github.event.inputs.public_image_reference }}
+          RELEASE: ${{ github.event.inputs.release }}
+        run: |
+          port="${DEPLOY_PORT:-22}"
+          public_prefix="$CONTAINER_REGISTRY/$PUBLIC_CONTAINER_IMAGE"
+          if [ -n "$PUBLIC_REFERENCE" ]; then
+            ssh -i "$HOME/.ssh/deploy_key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$port" "$DEPLOY_USER@$DEPLOY_HOST" "DEPLOY_PATH='$DEPLOY_PATH' ROLLBACK_PUBLIC_IMAGE='$PUBLIC_REFERENCE' ROLLBACK_PUBLIC_RELEASE='$RELEASE' EXPECTED_PUBLIC_IMAGE_PREFIX='$public_prefix' PUBLIC_URL='$PUBLIC_URL' PUBLIC_DOMAIN='$PUBLIC_DOMAIN' sh '$DEPLOY_PATH/ops/rollback-public.sh'"
+          else
+            ssh -i "$HOME/.ssh/deploy_key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$port" "$DEPLOY_USER@$DEPLOY_HOST" "DEPLOY_PATH='$DEPLOY_PATH' EXPECTED_PUBLIC_IMAGE_PREFIX='$public_prefix' PUBLIC_URL='$PUBLIC_URL' PUBLIC_DOMAIN='$PUBLIC_DOMAIN' sh '$DEPLOY_PATH/ops/rollback-public.sh'"
+          fi

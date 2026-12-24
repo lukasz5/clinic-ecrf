@@ -1,0 +1,89 @@
+@import 'tailwindcss';
+
+@plugin 'daisyui' {
+    themes: light --default;
+    prefix: ds-;
+    include: card, button, link;
+    exclude: rootscrollgutter;
+    logs: false;
+}
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    --color-clinic-50: #effcf8;
+    --color-clinic-100: #d7f7ec;
+    --color-clinic-500: #0c9b77;
+    --color-clinic-600: #087c61;
+    --color-clinic-700: #08634f;
+    --color-ink: #17211f;
+}
+
+@layer base {
+    html { @apply scroll-smooth; }
+    body { @apply bg-slate-50 text-slate-800 antialiased; }
+    input, select, textarea { @apply min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-clinic-500 focus:ring-3 focus:ring-clinic-100; }
+    textarea { @apply min-h-28 font-mono text-xs; }
+    label { @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500; }
+    table { @apply w-full text-left text-sm; }
+    th { @apply border-b border-slate-200 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500; }
+    td { @apply border-b border-slate-100 px-4 py-3 align-top; }
+
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+        outline: 3px solid var(--color-clinic-500) !important;
+        outline-offset: 3px !important;
+    }
+
+    :where(main, section, article, aside, form, [id]) { scroll-margin-top: 1rem; }
+}
+
+@layer components {
+    .shell { @apply mx-auto w-full max-w-[1500px] px-4 sm:px-6 lg:px-8; }
+    .skip-link { @apply fixed left-4 top-4 z-50 -translate-y-24 rounded-lg bg-slate-950 px-4 py-3 font-semibold text-white shadow-xl transition-transform focus:translate-y-0; }
+    .nav-link { @apply flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100; }
+    .nav-link[aria-current='page'] { @apply bg-clinic-50 text-clinic-700 underline decoration-2 underline-offset-4; }
+    .mobile-menu { @apply relative; }
+    .mobile-menu-trigger { @apply flex min-h-11 cursor-pointer list-none items-center rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700; }
+    .mobile-menu-trigger::-webkit-details-marker { display: none; }
+    .mobile-menu-trigger::after { content: '\25BE'; @apply ml-2 text-xs; }
+    .mobile-menu[open] .mobile-menu-trigger::after { content: '\25B4'; }
+    .mobile-menu-panel { @apply absolute right-0 top-[calc(100%+0.5rem)] z-40 grid min-w-52 gap-1 rounded-xl border border-slate-200 bg-white p-2 shadow-xl; }
+    .landing-shell { @apply mx-auto w-full max-w-[1500px] px-4 sm:px-6 lg:px-8; }
+    .landing-eyebrow { @apply text-xs font-bold uppercase tracking-[0.18em] text-clinic-700; }
+    .card { @apply rounded-2xl border border-slate-200 bg-white shadow-sm; }
+    .card-body { @apply p-5 sm:p-6; }
+    .btn { @apply inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-3 disabled:cursor-not-allowed disabled:opacity-50; }
+    .btn-primary { @apply inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-3 focus:ring-clinic-100 disabled:cursor-not-allowed disabled:opacity-50; background-color: var(--brand-primary, var(--color-clinic-600)); color: var(--brand-on-primary, #fff); }
+    .btn-primary:hover { background-color: var(--brand-primary-hover, var(--color-clinic-700)); }
+    .btn-secondary { @apply inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-3 focus:ring-slate-200 disabled:cursor-not-allowed disabled:opacity-50; }
+    .btn-danger { @apply inline-flex min-h-11 items-center justify-center rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 focus:outline-none focus:ring-3 focus:ring-red-100 disabled:cursor-not-allowed disabled:opacity-50; }
+    .badge { @apply inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold; }
+    .badge-green { @apply inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700; }
+    .badge-amber { @apply inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700; }
+    .badge-slate { @apply inline-flex rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600; }
+    .section-title { @apply text-lg font-semibold tracking-tight text-ink; }
+    .eyebrow { @apply text-xs font-bold uppercase tracking-[0.16em] text-clinic-600; }
+    .metric { @apply rounded-2xl border border-slate-200 bg-white p-5 shadow-sm; }
+    .metric-value { @apply mt-2 text-3xl font-semibold tracking-tight text-ink; }
+    .alert-error { @apply rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800; }
+    .alert-success { @apply rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800; }
+    .grid-form { @apply grid gap-4 md:grid-cols-2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+@media (forced-colors: active) {
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+        outline-color: Highlight !important;
+    }
+}

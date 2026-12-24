@@ -1,0 +1,46 @@
+name: clinic-ecrf-public
+
+services:
+  public:
+    image: "${ECRF_PUBLIC_IMAGE:?immutable public image is required}"
+    environment:
+      PUBLIC_DOMAIN: "${PUBLIC_DOMAIN:-clinic.strefaankiet.pl}"
+    networks: [edge]
+    init: true
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: unless-stopped
+    tmpfs:
+      - /tmp:size=16m,mode=0700,uid=101,gid=101
+      - /var/cache/nginx:size=32m,mode=0755,uid=101,gid=101
+    expose: ["8080"]
+    labels:
+      clinic.release: "${ECRF_PUBLIC_RELEASE:?public release is required}"
+      clinic.mode: public-marketing-only
+      traefik.enable: "true"
+      traefik.docker.network: "${ECRF_EDGE_NETWORK:-web}"
+      traefik.http.routers.clinic-ecrf-public.rule: "Host(`${PUBLIC_DOMAIN:-clinic.strefaankiet.pl}`)"
+      traefik.http.routers.clinic-ecrf-public.entrypoints: "${ECRF_TRAEFIK_ENTRYPOINT:-websecure}"
+      traefik.http.routers.clinic-ecrf-public.tls: "true"
+      traefik.http.routers.clinic-ecrf-public.tls.certresolver: "${ECRF_TRAEFIK_CERT_RESOLVER:-le}"
+      traefik.http.routers.clinic-ecrf-public.service: clinic-ecrf-public
+      traefik.http.services.clinic-ecrf-public.loadbalancer.server.port: "8080"
+      traefik.http.services.clinic-ecrf-public.loadbalancer.healthcheck.path: /healthz
+      traefik.http.services.clinic-ecrf-public.loadbalancer.healthcheck.interval: 15s
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+networks:
+  edge:
+    external: true
+    name: "${ECRF_EDGE_NETWORK:-web}"

@@ -1,0 +1,47 @@
+services:
+  k6-baseline:
+    image: grafana/k6:0.54.0
+    profiles: [load]
+    command: ["run", "/scripts/baseline.js"]
+    environment:
+      BASE_URL: ${LOAD_BASE_URL:-http://web}
+      LOAD_DURATION: ${LOAD_DURATION:-30s}
+      LOAD_RATE: ${LOAD_RATE:-5}
+      LOAD_PRE_ALLOCATED_VUS: ${LOAD_PRE_ALLOCATED_VUS:-10}
+      LOAD_MAX_VUS: ${LOAD_MAX_VUS:-30}
+      LOAD_HTTP_TIMEOUT: ${LOAD_HTTP_TIMEOUT:-10s}
+      LOAD_INSECURE_TLS: ${LOAD_INSECURE_TLS:-false}
+      LOAD_READINESS_TOKEN: ${LOAD_READINESS_TOKEN:-}
+    volumes:
+      - ./tests/load:/scripts:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+
+  k6-integration:
+    image: grafana/k6:0.54.0
+    profiles: [load]
+    command: ["run", "/scripts/integration.js"]
+    environment:
+      BASE_URL: ${LOAD_BASE_URL:-http://web}
+      LOAD_DURATION: ${LOAD_DURATION:-30s}
+      LOAD_RATE: ${LOAD_RATE:-2}
+      LOAD_PRE_ALLOCATED_VUS: ${LOAD_PRE_ALLOCATED_VUS:-4}
+      LOAD_MAX_VUS: ${LOAD_MAX_VUS:-12}
+      LOAD_BURST_VUS: ${LOAD_BURST_VUS:-10}
+      LOAD_BURST_ITERATIONS: ${LOAD_BURST_ITERATIONS:-3}
+      LOAD_HTTP_TIMEOUT: ${LOAD_HTTP_TIMEOUT:-15s}
+      LOAD_INSECURE_TLS: ${LOAD_INSECURE_TLS:-false}
+      INTEGRATION_KEY_ID: ${INTEGRATION_KEY_ID:-}
+      INTEGRATION_SHARED_SECRET: ${INTEGRATION_SHARED_SECRET:-}
+      INTEGRATION_REPLAY_ID: ${INTEGRATION_REPLAY_ID:-k6-functional-load-replay-v1}
+      INTEGRATION_WRITE_MODE: ${INTEGRATION_WRITE_MODE:-false}
+    volumes:
+      - ./tests/load:/scripts:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    security_opt:
+      - no-new-privileges:true

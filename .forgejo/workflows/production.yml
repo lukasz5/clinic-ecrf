@@ -1,0 +1,350 @@
+name: Build and deploy Clinic eCRF production
+
+on:
+  push:
+    branches:
+      - master
+    tags:
+      - v*
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy the signed images after the production quality gate
+        required: true
+        type: boolean
+        default: true
+
+concurrency:
+  group: clinic-ecrf-production
+  cancel-in-progress: false
+
+env:
+  CONTAINER_REGISTRY: ${{ vars.CONTAINER_REGISTRY || 'git.strefabadan.pl' }}
+  APP_CONTAINER_IMAGE: ${{ vars.APP_CONTAINER_IMAGE || 'strefa-ankiet/ecrf-app' }}
+  WEB_CONTAINER_IMAGE: ${{ vars.WEB_CONTAINER_IMAGE || 'strefa-ankiet/ecrf-web' }}
+  PRODUCTION_URL: ${{ vars.PRODUCTION_URL || 'https://clinic.strefaankiet.pl' }}
+
+jobs:
+  quality:
+    name: Production quality gate
+    runs-on: docker
+    container: ghcr.io/catthehacker/ubuntu:act-22.04@sha256:b40b8af93baee90b83f29c834440873300c8478809535786dbf79fa836c086ac
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:742f40ea20b9ff2ff31db5458d127452988a2164df9e17441e191f3b72252193
+        env:
+          POSTGRES_DB: clinic_ecrf_test
+          POSTGRES_USER: clinic
+          POSTGRES_PASSWORD: clinic-test-password
+        options: >-
+          --health-cmd "pg_isready -U clinic -d clinic_ecrf_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+
+    steps:
+      - name: Checkout
+        uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: https://github.com/shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: "8.4"
+          extensions: dom, mbstring, pdo_pgsql, pdo_sqlite, sodium, xml, zip
+          coverage: none
+
+      - name: Setup Node
+        uses: https://data.forgejo.org/actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+
+      - name: Install and audit dependencies
+        run: |
+          composer validate --strict --no-check-publish
+          composer install --no-interaction --prefer-dist --no-progress
+          composer check-platform-reqs
+          composer audit --locked --no-dev
+          npm ci
+          npm audit --audit-level=high
+
+      - name: Configure test application
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+
+      - name: Test, lint and build
+        run: |
+          vendor/bin/pint --test
+          npm run wiki:check
+          npm run test:analytics
+          npm run build
+          test -f public/build/manifest.json
+          php artisan test --do-not-cache-result
+
+      - name: Make the PostgreSQL service resolvable
+        # The runner attaches job and service containers to Docker's default
+        # bridge, which has no DNS aliases, so "postgres" may not resolve.
+        # Map the name to this task's own service container in that case.
+        run: |
+          set -eu
+          if ! getent hosts postgres >/dev/null 2>&1; then
+            task="$(docker inspect --format '{{.Name}}' "$(hostname)" | sed -n 's#^/\(FORGEJO-ACTIONS-TASK-[0-9]*\)_.*#\1#p')"
+            test -n "$task"
+            service="$(docker ps --filter "name=${task}-" --format '{{.Names}} {{.Image}}' | awk '$2 ~ /^postgres:/ { print $1 }')"
+            test "$(printf '%s\n' "$service" | grep -c .)" -eq 1
+            host="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$service")"
+            test -n "$host"
+            echo "$host postgres" >> /etc/hosts
+          fi
+          getent hosts postgres
+
+      - name: PostgreSQL integrity tests
+        env:
+          DB_HOST: postgres
+        run: vendor/bin/phpunit --configuration phpunit.pgsql.xml --do-not-cache-result
+
+      - name: Validate production contracts
+        run: |
+          sh -n ops/deploy.sh
+          sh -n ops/rollback.sh
+          docker compose -f docker-compose.production.yml config --no-interpolate --quiet
+          docker compose -f docker-compose.production.yml config --no-interpolate | grep -F 'traefik.http.routers.clinic-ecrf.rule'
+          docker compose -f docker-compose.production.yml config --no-interpolate --services | grep -Fx release-gate
+
+  image:
+    name: Build, scan and sign immutable images
+    needs: quality
+    runs-on: docker
+    container: ghcr.io/catthehacker/ubuntu:act-22.04@sha256:b40b8af93baee90b83f29c834440873300c8478809535786dbf79fa836c086ac
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      app_reference: ${{ steps.references.outputs.app_reference }}
+      web_reference: ${{ steps.references.outputs.web_reference }}
+      app_prefix: ${{ steps.references.outputs.app_prefix }}
+      web_prefix: ${{ steps.references.outputs.web_prefix }}
+
+    steps:
+      - name: Checkout
+        uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Validate registry and signing credentials
+        env:
+          REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+          REGISTRY_READ_TOKEN: ${{ secrets.REGISTRY_READ_TOKEN }}
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+          COSIGN_PUBLIC_KEY: ${{ secrets.COSIGN_PUBLIC_KEY }}
+        run: |
+          set -eu
+          test -n "$REGISTRY_USERNAME"
+          test -n "$REGISTRY_PASSWORD"
+          test -n "$REGISTRY_READ_TOKEN"
+          test -n "$COSIGN_PRIVATE_KEY"
+          test -n "$COSIGN_PASSWORD"
+          test -n "$COSIGN_PUBLIC_KEY"
+          case "$CONTAINER_REGISTRY" in ''|*[!A-Za-z0-9._:-]*) exit 1 ;; esac
+          case "$APP_CONTAINER_IMAGE" in ''|*[!A-Za-z0-9._/-]*) exit 1 ;; esac
+          case "$WEB_CONTAINER_IMAGE" in ''|*[!A-Za-z0-9._/-]*) exit 1 ;; esac
+
+      - name: Set up Docker Buildx
+        uses: https://github.com/docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Log in to Forgejo container registry
+        uses: https://github.com/docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ${{ env.CONTAINER_REGISTRY }}
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_PASSWORD }}
+
+      - name: Build and push app image
+        id: app_build
+        uses: https://github.com/docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          target: runtime
+          push: true
+          platforms: ${{ vars.DEPLOY_PLATFORM || 'linux/amd64' }}
+          tags: |
+            ${{ env.CONTAINER_REGISTRY }}/${{ env.APP_CONTAINER_IMAGE }}:sha-${{ github.sha }}
+            ${{ env.CONTAINER_REGISTRY }}/${{ env.APP_CONTAINER_IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          provenance: true
+          sbom: true
+
+      - name: Build and push web image
+        id: web_build
+        uses: https://github.com/docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          target: web
+          push: true
+          platforms: ${{ vars.DEPLOY_PLATFORM || 'linux/amd64' }}
+          tags: |
+            ${{ env.CONTAINER_REGISTRY }}/${{ env.WEB_CONTAINER_IMAGE }}:sha-${{ github.sha }}
+            ${{ env.CONTAINER_REGISTRY }}/${{ env.WEB_CONTAINER_IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          provenance: true
+          sbom: true
+
+      - name: Create immutable deployment references
+        id: references
+        run: |
+          set -eu
+          app_digest="${{ steps.app_build.outputs.digest }}"
+          web_digest="${{ steps.web_build.outputs.digest }}"
+          case "$app_digest" in sha256:????????????????????????????????????????????????????????????????) ;; *) exit 1 ;; esac
+          case "$web_digest" in sha256:????????????????????????????????????????????????????????????????) ;; *) exit 1 ;; esac
+          app_prefix="$CONTAINER_REGISTRY/$APP_CONTAINER_IMAGE"
+          web_prefix="$CONTAINER_REGISTRY/$WEB_CONTAINER_IMAGE"
+          printf 'app_reference=%s@%s\n' "$app_prefix" "$app_digest" >> "$GITHUB_OUTPUT"
+          printf 'web_reference=%s@%s\n' "$web_prefix" "$web_digest" >> "$GITHUB_OUTPUT"
+          printf 'app_prefix=%s\n' "$app_prefix" >> "$GITHUB_OUTPUT"
+          printf 'web_prefix=%s\n' "$web_prefix" >> "$GITHUB_OUTPUT"
+
+      - name: Inspect and scan published images
+        env:
+          APP_REFERENCE: ${{ steps.references.outputs.app_reference }}
+          WEB_REFERENCE: ${{ steps.references.outputs.web_reference }}
+          TRIVY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          TRIVY_PASSWORD: ${{ secrets.REGISTRY_READ_TOKEN }}
+        run: |
+          docker buildx imagetools inspect "$APP_REFERENCE"
+          docker buildx imagetools inspect "$WEB_REFERENCE"
+          docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD aquasec/trivy:0.67.2@sha256:e2b22eac59c02003d8749f5b8d9bd073b62e30fefaef5b7c8371204e0a4b0c08 image --image-src remote --username "$TRIVY_USERNAME" --password "$TRIVY_PASSWORD" --exit-code 1 --ignore-unfixed --severity CRITICAL "$APP_REFERENCE"
+          docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD aquasec/trivy:0.67.2@sha256:e2b22eac59c02003d8749f5b8d9bd073b62e30fefaef5b7c8371204e0a4b0c08 image --image-src remote --username "$TRIVY_USERNAME" --password "$TRIVY_PASSWORD" --exit-code 1 --ignore-unfixed --severity CRITICAL "$WEB_REFERENCE"
+
+      - name: Install Cosign prerequisites
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends gettext-base
+          rm -rf /var/lib/apt/lists/*
+
+      - name: Install Cosign
+        uses: https://github.com/sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        with:
+          cosign-release: v3.0.6
+
+      - name: Sign and verify both image digests
+        env:
+          APP_REFERENCE: ${{ steps.references.outputs.app_reference }}
+          WEB_REFERENCE: ${{ steps.references.outputs.web_reference }}
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+          COSIGN_PUBLIC_KEY: ${{ secrets.COSIGN_PUBLIC_KEY }}
+        run: |
+          set -eu
+          cosign sign --yes --key env://COSIGN_PRIVATE_KEY "$APP_REFERENCE"
+          cosign sign --yes --key env://COSIGN_PRIVATE_KEY "$WEB_REFERENCE"
+          printf '%s\n' "$COSIGN_PUBLIC_KEY" > /tmp/clinic-ecrf-cosign.pub
+          cosign verify --key /tmp/clinic-ecrf-cosign.pub "$APP_REFERENCE"
+          cosign verify --key /tmp/clinic-ecrf-cosign.pub "$WEB_REFERENCE"
+          rm -f /tmp/clinic-ecrf-cosign.pub
+
+  deploy:
+    name: Deploy production after the release gate
+    needs: image
+    if: ${{ github.ref == 'refs/heads/master' && ((github.event_name == 'push' && vars.AUTO_DEPLOY_PRODUCTION == 'true') || (github.event_name == 'workflow_dispatch' && github.event.inputs.deploy == 'true')) }}
+    runs-on: docker
+    container: ghcr.io/catthehacker/ubuntu:act-22.04@sha256:b40b8af93baee90b83f29c834440873300c8478809535786dbf79fa836c086ac
+    timeout-minutes: 45
+    environment: production
+
+    steps:
+      - name: Checkout deployment bundle
+        uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Validate deployment configuration
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          REGISTRY_READ_TOKEN: ${{ secrets.REGISTRY_READ_TOKEN }}
+          APP_REFERENCE: ${{ needs.image.outputs.app_reference }}
+          WEB_REFERENCE: ${{ needs.image.outputs.web_reference }}
+        run: |
+          set -eu
+          test -n "$DEPLOY_HOST"
+          test -n "$DEPLOY_USER"
+          test -n "$DEPLOY_PATH"
+          test -n "$DEPLOY_SSH_KEY"
+          test -n "$DEPLOY_KNOWN_HOSTS"
+          test -n "$REGISTRY_USERNAME"
+          test -n "$REGISTRY_READ_TOKEN"
+          case "$DEPLOY_HOST" in ''|*[!A-Za-z0-9.:-]*) exit 1 ;; esac
+          case "$DEPLOY_USER" in ''|*[!A-Za-z0-9_.-]*) exit 1 ;; esac
+          case "${DEPLOY_PORT:-22}" in ''|*[!0-9]*) exit 1 ;; esac
+          case "$DEPLOY_PATH" in /*) ;; *) exit 1 ;; esac
+          case "$DEPLOY_PATH" in *[!A-Za-z0-9_./-]*) exit 1 ;; esac
+          case "$REGISTRY_USERNAME" in *[!A-Za-z0-9_.@-]*) exit 1 ;; esac
+          case "$PRODUCTION_URL" in https://*) ;; *) exit 1 ;; esac
+          case "$PRODUCTION_URL" in *[!A-Za-z0-9.:/_-]*) exit 1 ;; esac
+          case "$APP_REFERENCE" in "$CONTAINER_REGISTRY/$APP_CONTAINER_IMAGE"@sha256:*) ;; *) exit 1 ;; esac
+          case "$WEB_REFERENCE" in "$CONTAINER_REGISTRY/$WEB_CONTAINER_IMAGE"@sha256:*) ;; *) exit 1 ;; esac
+
+      - name: Configure pinned SSH host
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/deploy_key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/deploy_key"
+          chmod 644 "$HOME/.ssh/known_hosts"
+
+      - name: Upload deployment bundle
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          port="${DEPLOY_PORT:-22}"
+          tar -czf deployment-bundle.tgz docker-compose.production.yml ops/deploy.sh ops/rollback.sh
+          ssh -i "$HOME/.ssh/deploy_key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$port" "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH'"
+          scp -i "$HOME/.ssh/deploy_key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -P "$port" deployment-bundle.tgz "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/deployment-bundle.tgz"
+          ssh -i "$HOME/.ssh/deploy_key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$port" "$DEPLOY_USER@$DEPLOY_HOST" "cd '$DEPLOY_PATH' && tar -xzf deployment-bundle.tgz && chmod 700 ops/deploy.sh ops/rollback.sh"
+
+      - name: Authenticate deployment host to registry
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          REGISTRY_READ_TOKEN: ${{ secrets.REGISTRY_READ_TOKEN }}
+        run: |
+          port="${DEPLOY_PORT:-22}"
+          printf '%s\n' "$REGISTRY_READ_TOKEN" | ssh -i "$HOME/.ssh/deploy_key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$port" "$DEPLOY_USER@$DEPLOY_HOST" "docker login '$CONTAINER_REGISTRY' --username '$REGISTRY_USERNAME' --password-stdin"
+
+      - name: Deploy and verify the signed image pair
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          APP_REFERENCE: ${{ needs.image.outputs.app_reference }}
+          WEB_REFERENCE: ${{ needs.image.outputs.web_reference }}
+          APP_PREFIX: ${{ needs.image.outputs.app_prefix }}
+          WEB_PREFIX: ${{ needs.image.outputs.web_prefix }}
+        run: |
+          port="${DEPLOY_PORT:-22}"
+          ssh -i "$HOME/.ssh/deploy_key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$port" "$DEPLOY_USER@$DEPLOY_HOST" "DEPLOY_PATH='$DEPLOY_PATH' APP_IMAGE='$APP_REFERENCE' WEB_IMAGE='$WEB_REFERENCE' RELEASE='${{ github.sha }}' EXPECTED_APP_IMAGE_PREFIX='$APP_PREFIX' EXPECTED_WEB_IMAGE_PREFIX='$WEB_PREFIX' SMOKE_BASE_URL='$PRODUCTION_URL' sh '$DEPLOY_PATH/ops/deploy.sh'"

@@ -1,0 +1,376 @@
+name: clinic-ecrf
+
+x-app-environment: &app-environment
+  APP_NAME: "Clinic StrefaAnkiet"
+  APP_ENV: production
+  APP_KEY: "${APP_KEY:?APP_KEY is required}"
+  APP_DEBUG: "false"
+  APP_URL: "${APP_URL:?APP_URL is required}"
+  APP_LOCALE: "${APP_LOCALE:-pl}"
+  APP_FALLBACK_LOCALE: "${APP_FALLBACK_LOCALE:-en}"
+  APP_MAINTENANCE_DRIVER: cache
+  CLINIC_DOMAIN: "${CLINIC_DOMAIN:?CLINIC_DOMAIN is required}"
+  CLINIC_MFA_REQUIRED: "true"
+  CLINIC_STUDIO_MAKER_URL: "${CLINIC_STUDIO_MAKER_URL:-https://clinic.strefaankiet.pl/studio/maker/}"
+  CLINIC_STUDIO_READER_URL: "${CLINIC_STUDIO_READER_URL:-https://clinic.strefaankiet.pl/studio/reader/}"
+  CLINIC_DISPLAY_TIMEZONE: "${CLINIC_DISPLAY_TIMEZONE:-Europe/Warsaw}"
+  CLINIC_BRAND_NAME: "${CLINIC_BRAND_NAME:-Clinic eCRF}"
+  CLINIC_BRAND_ORGANIZATION: "${CLINIC_BRAND_ORGANIZATION-StrefaBadań}"
+  CLINIC_BRAND_LOGO: "${CLINIC_BRAND_LOGO:-images/brand/strefabadan-mark.svg}"
+  CLINIC_BRAND_FAVICON: "${CLINIC_BRAND_FAVICON:-favicon-512.png}"
+  CLINIC_BRAND_PRIMARY_COLOR: "${CLINIC_BRAND_PRIMARY_COLOR:-#087c61}"
+  CLINIC_BRAND_SUPPORT_EMAIL: "${CLINIC_BRAND_SUPPORT_EMAIL:-}"
+  CLINIC_BRAND_POWERED_BY: "${CLINIC_BRAND_POWERED_BY:-}"
+  ECRF_RELEASE: "${ECRF_RELEASE:?ECRF_RELEASE is required}"
+  ECRF_APP_REPLICAS: "${ECRF_APP_REPLICAS:-2}"
+  ECRF_WEB_REPLICAS: "${ECRF_WEB_REPLICAS:-2}"
+  ECRF_WORKER_REPLICAS: "${ECRF_WORKER_REPLICAS:-2}"
+  ECRF_SCHEDULER_REPLICAS: "${ECRF_SCHEDULER_REPLICAS:-2}"
+  ECRF_TRUSTED_PROXIES: "${ECRF_TRUSTED_PROXIES:?explicit trusted proxies are required}"
+  LOG_CHANNEL: json_stderr
+  LOG_LEVEL: "${LOG_LEVEL:-warning}"
+  DB_CONNECTION: pgsql
+  DB_HOST: "${DB_HOST:?DB_HOST is required}"
+  DB_PORT: "${DB_PORT:-5432}"
+  DB_DATABASE: "${DB_DATABASE:?DB_DATABASE is required}"
+  DB_USERNAME: "${DB_USERNAME:?DB_USERNAME is required}"
+  DB_PASSWORD: "${DB_PASSWORD:?DB_PASSWORD is required}"
+  DB_SSLMODE: "${DB_SSLMODE:-verify-full}"
+  DB_SSLROOTCERT: "${DB_SSLROOTCERT:-}"
+  REDIS_CLIENT: phpredis
+  REDIS_SCHEME: tls
+  REDIS_HOST: "${REDIS_HOST:?REDIS_HOST is required}"
+  REDIS_PASSWORD: "${REDIS_PASSWORD:?REDIS_PASSWORD is required}"
+  REDIS_PORT: "${REDIS_PORT:-6380}"
+  CACHE_STORE: redis
+  SESSION_DRIVER: database
+  SESSION_LIFETIME: "${SESSION_LIFETIME:-30}"
+  SESSION_ENCRYPT: "true"
+  SESSION_SECURE_COOKIE: "true"
+  SESSION_SAME_SITE: "${SESSION_SAME_SITE:-lax}"
+  QUEUE_CONNECTION: database
+  DB_QUEUE_RETRY_AFTER: "${DB_QUEUE_RETRY_AFTER:-180}"
+  DB_QUEUE_AFTER_COMMIT: "true"
+  MAIL_MAILER: "${MAIL_MAILER:?MAIL_MAILER is required}"
+  MAIL_SCHEME: "${MAIL_SCHEME:-tls}"
+  MAIL_HOST: "${MAIL_HOST:?MAIL_HOST is required}"
+  MAIL_PORT: "${MAIL_PORT:-587}"
+  MAIL_USERNAME: "${MAIL_USERNAME:?MAIL_USERNAME is required}"
+  MAIL_PASSWORD: "${MAIL_PASSWORD:?MAIL_PASSWORD is required}"
+  MAIL_FROM_ADDRESS: "${MAIL_FROM_ADDRESS:?MAIL_FROM_ADDRESS is required}"
+  MAIL_FROM_NAME: "${MAIL_FROM_NAME:-Clinic StrefaAnkiet}"
+  ECRF_REQUIRE_WORKER_HEARTBEAT: "true"
+  ECRF_REQUIRE_SCHEDULER_HEARTBEAT: "true"
+  ECRF_BACKUP_ROOT: /backups
+  ECRF_BACKUP_APP_KEY_ESCROW_ID: "${ECRF_BACKUP_APP_KEY_ESCROW_ID:?APP_KEY escrow id is required}"
+  ECRF_BACKUP_ENCRYPTION_PROVIDER: "${ECRF_BACKUP_ENCRYPTION_PROVIDER:?backup encryption provider is required}"
+  ECRF_BACKUP_MAXIMUM_VERIFIED_AGE_HOURS: "${ECRF_BACKUP_MAXIMUM_VERIFIED_AGE_HOURS:-24}"
+  ECRF_BACKUP_SCRATCH_ROOT: /run/clinic-backup-scratch
+  ECRF_BACKUP_SCRATCH_REQUIRE_TMPFS: "true"
+  ECRF_BACKUP_SCRATCH_STALE_AFTER: "${ECRF_BACKUP_SCRATCH_STALE_AFTER:-3600}"
+  ECRF_BACKUP_ENVELOPE_DRIVER: process
+  ECRF_BACKUP_KMS_KEY_ID: "${ECRF_BACKUP_KMS_KEY_ID:?backup KMS key version is required}"
+  ECRF_BACKUP_KMS_WRAP_COMMAND: "${ECRF_BACKUP_KMS_WRAP_COMMAND:?KMS wrap command JSON is required}"
+  ECRF_BACKUP_KMS_UNWRAP_COMMAND: "${ECRF_BACKUP_KMS_UNWRAP_COMMAND:?KMS unwrap command JSON is required}"
+  ECRF_BACKUP_KMS_RECEIPT_PUBLIC_KEY: "${ECRF_BACKUP_KMS_RECEIPT_PUBLIC_KEY:?KMS receipt public key is required}"
+  ECRF_OFFSITE_BACKUP_PROVIDER_ID: "${ECRF_OFFSITE_BACKUP_PROVIDER_ID:?off-site backup provider id is required}"
+  ECRF_OFFSITE_BACKUP_CONTRACT_ID: "${ECRF_OFFSITE_BACKUP_CONTRACT_ID:?off-site backup contract id is required}"
+  ECRF_OFFSITE_BACKUP_REPOSITORY_ID: "${ECRF_OFFSITE_BACKUP_REPOSITORY_ID:?off-site repository id is required}"
+  ECRF_OFFSITE_BACKUP_REGION: "${ECRF_OFFSITE_BACKUP_REGION:?off-site region is required}"
+  ECRF_OFFSITE_BACKUP_REPLICATION_TARGET_ID: "${ECRF_OFFSITE_BACKUP_REPLICATION_TARGET_ID:?off-site replication target is required}"
+  ECRF_OFFSITE_BACKUP_EVIDENCE_AT: "${ECRF_OFFSITE_BACKUP_EVIDENCE_AT:?off-site test timestamp is required}"
+  ECRF_OFFSITE_BACKUP_OBJECT_LOCK_MODE: "${ECRF_OFFSITE_BACKUP_OBJECT_LOCK_MODE:-COMPLIANCE}"
+  ECRF_OFFSITE_BACKUP_RETENTION_DAYS: "${ECRF_OFFSITE_BACKUP_RETENTION_DAYS:?off-site retention is required}"
+  ECRF_OFFSITE_BACKUP_RECEIPT_PUBLIC_KEY: "${ECRF_OFFSITE_BACKUP_RECEIPT_PUBLIC_KEY:?off-site receipt public key is required}"
+  ECRF_OFFSITE_BACKUP_HEALTH_URL: "${ECRF_OFFSITE_BACKUP_HEALTH_URL:?off-site health URL is required}"
+  ECRF_READINESS_MINIMUM_FREE_BYTES: "${ECRF_READINESS_MINIMUM_FREE_BYTES:-1073741824}"
+  ECRF_READINESS_MAX_QUEUE_AGE: "${ECRF_READINESS_MAX_QUEUE_AGE:-900}"
+  ECRF_READINESS_MAX_FAILED_JOBS: "${ECRF_READINESS_MAX_FAILED_JOBS:-25}"
+  ECRF_AUDIT_CHAIN_VERIFY_INTERVAL: "${ECRF_AUDIT_CHAIN_VERIFY_INTERVAL:-3600}"
+  ECRF_AUDIT_CHAIN_CHECKPOINT_MAX_AGE: "${ECRF_AUDIT_CHAIN_CHECKPOINT_MAX_AGE:-4500}"
+  ECRF_READINESS_TOKEN: "${ECRF_READINESS_TOKEN:?readiness bearer token is required}"
+  ECRF_READINESS_CACHE_SECONDS: "${ECRF_READINESS_CACHE_SECONDS:-15}"
+  ECRF_REQUIRE_EXTERNAL_PROVIDER_HEALTH: "true"
+  ECRF_PROVIDER_HEALTH_TIMEOUT: "${ECRF_PROVIDER_HEALTH_TIMEOUT:-3}"
+  ECRF_PROVIDER_HEALTH_CACHE_SECONDS: "${ECRF_PROVIDER_HEALTH_CACHE_SECONDS:-30}"
+  ECRF_PROVIDER_EVIDENCE_MAX_AGE_DAYS: "${ECRF_PROVIDER_EVIDENCE_MAX_AGE_DAYS:-180}"
+  ECRF_HA_PROVIDER_ID: "${ECRF_HA_PROVIDER_ID:?HA provider id is required}"
+  ECRF_HA_CONTRACT_ID: "${ECRF_HA_CONTRACT_ID:?HA contract id is required}"
+  ECRF_HA_DATABASE_CLUSTER_ID: "${ECRF_HA_DATABASE_CLUSTER_ID:?HA database cluster id is required}"
+  ECRF_HA_REDIS_CLUSTER_ID: "${ECRF_HA_REDIS_CLUSTER_ID:?HA Redis cluster id is required}"
+  ECRF_HA_STORAGE_SERVICE_ID: "${ECRF_HA_STORAGE_SERVICE_ID:?HA storage service id is required}"
+  ECRF_HA_AVAILABILITY_ZONES: "${ECRF_HA_AVAILABILITY_ZONES:-2}"
+  ECRF_HA_FAILOVER_EVIDENCE_ID: "${ECRF_HA_FAILOVER_EVIDENCE_ID:?HA failover evidence is required}"
+  ECRF_HA_FAILOVER_EVIDENCE_AT: "${ECRF_HA_FAILOVER_EVIDENCE_AT:?HA failover test timestamp is required}"
+  ECRF_HA_HEALTH_URL: "${ECRF_HA_HEALTH_URL:?HA health URL is required}"
+  ECRF_KMS_PROVIDER_ID: "${ECRF_KMS_PROVIDER_ID:?KMS provider id is required}"
+  ECRF_KMS_CONTRACT_ID: "${ECRF_KMS_CONTRACT_ID:?KMS contract id is required}"
+  ECRF_KMS_KEY_ID: "${ECRF_KMS_KEY_ID:?KMS key id is required}"
+  ECRF_KMS_KEY_VERSION_ID: "${ECRF_KMS_KEY_VERSION_ID:?KMS key version id is required}"
+  ECRF_KMS_ROTATION_EVIDENCE_ID: "${ECRF_KMS_ROTATION_EVIDENCE_ID:?KMS rotation evidence is required}"
+  ECRF_KMS_ROTATION_EVIDENCE_AT: "${ECRF_KMS_ROTATION_EVIDENCE_AT:?KMS rotation test timestamp is required}"
+  ECRF_KMS_HEALTH_URL: "${ECRF_KMS_HEALTH_URL:?KMS health URL is required}"
+  ECRF_WAF_PROVIDER_ID: "${ECRF_WAF_PROVIDER_ID:?WAF provider id is required}"
+  ECRF_WAF_CONTRACT_ID: "${ECRF_WAF_CONTRACT_ID:?WAF contract id is required}"
+  ECRF_WAF_POLICY_ID: "${ECRF_WAF_POLICY_ID:?WAF policy id is required}"
+  ECRF_WAF_TEST_EVIDENCE_ID: "${ECRF_WAF_TEST_EVIDENCE_ID:?WAF test evidence is required}"
+  ECRF_WAF_TEST_EVIDENCE_AT: "${ECRF_WAF_TEST_EVIDENCE_AT:?WAF test timestamp is required}"
+  ECRF_WAF_HEALTH_URL: "${ECRF_WAF_HEALTH_URL:?WAF health URL is required}"
+  ECRF_TLS_CERTIFICATE_ID: "${ECRF_TLS_CERTIFICATE_ID:?TLS certificate id is required}"
+  ECRF_DNS_FAILOVER_ID: "${ECRF_DNS_FAILOVER_ID:?DNS failover id is required}"
+  ECRF_SIEM_PROVIDER_ID: "${ECRF_SIEM_PROVIDER_ID:?SIEM provider id is required}"
+  ECRF_SIEM_CONTRACT_ID: "${ECRF_SIEM_CONTRACT_ID:?SIEM contract id is required}"
+  ECRF_SIEM_SINK_ID: "${ECRF_SIEM_SINK_ID:?SIEM sink id is required}"
+  ECRF_SIEM_ALERT_RULE_ID: "${ECRF_SIEM_ALERT_RULE_ID:?SIEM alert rule id is required}"
+  ECRF_SIEM_ALERT_TEST_EVIDENCE_ID: "${ECRF_SIEM_ALERT_TEST_EVIDENCE_ID:?SIEM alert test evidence is required}"
+  ECRF_SIEM_ALERT_TEST_EVIDENCE_AT: "${ECRF_SIEM_ALERT_TEST_EVIDENCE_AT:?SIEM alert test timestamp is required}"
+  ECRF_SIEM_RETENTION_DAYS: "${ECRF_SIEM_RETENTION_DAYS:?SIEM retention is required}"
+  ECRF_SIEM_HEALTH_URL: "${ECRF_SIEM_HEALTH_URL:?SIEM health URL is required}"
+  ECRF_SMTP_PROVIDER_ID: "${ECRF_SMTP_PROVIDER_ID:?SMTP provider id is required}"
+  ECRF_SMTP_CONTRACT_ID: "${ECRF_SMTP_CONTRACT_ID:?SMTP contract id is required}"
+  ECRF_SMTP_ACCOUNT_ID: "${ECRF_SMTP_ACCOUNT_ID:?SMTP account id is required}"
+  ECRF_SMTP_DKIM_EVIDENCE_ID: "${ECRF_SMTP_DKIM_EVIDENCE_ID:?SMTP DKIM evidence is required}"
+  ECRF_SMTP_DMARC_POLICY_ID: "${ECRF_SMTP_DMARC_POLICY_ID:?SMTP DMARC policy is required}"
+  ECRF_SMTP_DELIVERY_TEST_EVIDENCE_ID: "${ECRF_SMTP_DELIVERY_TEST_EVIDENCE_ID:?SMTP delivery test evidence is required}"
+  ECRF_SMTP_DELIVERY_TEST_EVIDENCE_AT: "${ECRF_SMTP_DELIVERY_TEST_EVIDENCE_AT:?SMTP delivery test timestamp is required}"
+  ECRF_SMTP_HEALTH_URL: "${ECRF_SMTP_HEALTH_URL:?SMTP health URL is required}"
+  ECRF_ONCALL_PROVIDER_ID: "${ECRF_ONCALL_PROVIDER_ID:?on-call provider id is required}"
+  ECRF_ONCALL_CONTRACT_ID: "${ECRF_ONCALL_CONTRACT_ID:?on-call contract id is required}"
+  ECRF_ONCALL_SERVICE_ID: "${ECRF_ONCALL_SERVICE_ID:?on-call service id is required}"
+  ECRF_ONCALL_ESCALATION_POLICY_ID: "${ECRF_ONCALL_ESCALATION_POLICY_ID:?on-call escalation policy is required}"
+  ECRF_ONCALL_SCHEDULE_ID: "${ECRF_ONCALL_SCHEDULE_ID:?on-call schedule id is required}"
+  ECRF_ONCALL_ESCALATION_TEST_EVIDENCE_ID: "${ECRF_ONCALL_ESCALATION_TEST_EVIDENCE_ID:?on-call test evidence is required}"
+  ECRF_ONCALL_ESCALATION_TEST_EVIDENCE_AT: "${ECRF_ONCALL_ESCALATION_TEST_EVIDENCE_AT:?on-call test timestamp is required}"
+  ECRF_ONCALL_HEALTH_URL: "${ECRF_ONCALL_HEALTH_URL:?on-call health URL is required}"
+  ECRF_DR_RPO_MINUTES: "${ECRF_DR_RPO_MINUTES:?DR RPO is required}"
+  ECRF_DR_RTO_MINUTES: "${ECRF_DR_RTO_MINUTES:?DR RTO is required}"
+  ECRF_DR_DRILL_MAX_AGE_DAYS: "${ECRF_DR_DRILL_MAX_AGE_DAYS:?DR drill age is required}"
+  ECRF_DR_PITR_SERVICE_ID: "${ECRF_DR_PITR_SERVICE_ID:?PITR service id is required}"
+  ECRF_DR_RUNBOOK_ID: "${ECRF_DR_RUNBOOK_ID:?DR runbook id is required}"
+  ECRF_DR_OWNER_ID: "${ECRF_DR_OWNER_ID:?DR owner id is required}"
+  ECRF_DR_RECEIPT_PUBLIC_KEY: "${ECRF_DR_RECEIPT_PUBLIC_KEY:?independent DR attestation public key is required}"
+  ECRF_REQUIRE_INDEPENDENT_APPROVAL: "true"
+  ECRF_REQUIRE_ACTIVE_STUDY_BUILD: "true"
+  ECRF_REQUIRE_DM_SIGNATURE_BEFORE_LOCK: "true"
+  ECRF_REQUIRE_REGISTERED_CONSENT_DOCUMENT: "true"
+  ECRF_MAX_FORM_PAYLOAD_BYTES: "${ECRF_MAX_FORM_PAYLOAD_BYTES:-1048576}"
+  ECRF_PARTICIPANT_MAX_PAYLOAD_BYTES: "${ECRF_PARTICIPANT_MAX_PAYLOAD_BYTES:-1048576}"
+  HL7_GATE_SIGNATURE_TOLERANCE: "${HL7_GATE_SIGNATURE_TOLERANCE:-300}"
+  HL7_GATE_PAYLOAD_RETENTION_HOURS: "${HL7_GATE_PAYLOAD_RETENTION_HOURS:-168}"
+  HL7_GATE_MAX_PAYLOAD_BYTES: "${HL7_GATE_MAX_PAYLOAD_BYTES:-1048576}"
+  HL7_GATE_V2_MAX_SEGMENTS: "${HL7_GATE_V2_MAX_SEGMENTS:-2000}"
+  HL7_GATE_V2_MAX_FIELDS: "${HL7_GATE_V2_MAX_FIELDS:-250}"
+  ECRF_ARCHIVE_DISK: "${ECRF_ARCHIVE_DISK:?independent archive disk is required}"
+  ECRF_ARCHIVE_PROVIDER_ID: "${ECRF_ARCHIVE_PROVIDER_ID:?archive provider id is required}"
+  ECRF_ARCHIVE_RECEIPT_PUBLIC_KEY: "${ECRF_ARCHIVE_RECEIPT_PUBLIC_KEY:?archive receipt public key is required}"
+  ECRF_ARCHIVE_ACCESS_KEY_ID: "${ECRF_ARCHIVE_ACCESS_KEY_ID:-}"
+  ECRF_ARCHIVE_SECRET_ACCESS_KEY: "${ECRF_ARCHIVE_SECRET_ACCESS_KEY:-}"
+  ECRF_ARCHIVE_REGION: "${ECRF_ARCHIVE_REGION:?archive region is required}"
+  ECRF_ARCHIVE_BUCKET: "${ECRF_ARCHIVE_BUCKET:?archive bucket is required}"
+  ECRF_ARCHIVE_ENDPOINT: "${ECRF_ARCHIVE_ENDPOINT:-}"
+  ECRF_ARCHIVE_USE_PATH_STYLE_ENDPOINT: "${ECRF_ARCHIVE_USE_PATH_STYLE_ENDPOINT:-false}"
+  ECRF_PRIVACY_ENFORCE_POLICY: "true"
+  ECRF_PRIVACY_CAPTURE_PURPOSE: "${ECRF_PRIVACY_CAPTURE_PURPOSE:-clinical_research}"
+  ECRF_PRIVACY_CAPTURE_RECORD_CLASS: "${ECRF_PRIVACY_CAPTURE_RECORD_CLASS:-clinical_source_data}"
+  ECRF_PRIVACY_EXPORT_PURPOSE: "${ECRF_PRIVACY_EXPORT_PURPOSE:-clinical_research}"
+  ECRF_PRIVACY_EXPORT_RECIPIENT: "${ECRF_PRIVACY_EXPORT_RECIPIENT:-sponsor_authorized}"
+  ECRF_PRIVACY_EXPORT_RECORD_CLASS: "${ECRF_PRIVACY_EXPORT_RECORD_CLASS:-clinical_export}"
+  ECRF_PRIVACY_EXPORT_TRANSFER: "${ECRF_PRIVACY_EXPORT_TRANSFER:-}"
+  ECRF_PRIVACY_RIGHTS_RECORD_CLASS: "${ECRF_PRIVACY_RIGHTS_RECORD_CLASS:-data_subject_rights}"
+  ECRF_PRIVACY_INTEGRATION_PURPOSE: "${ECRF_PRIVACY_INTEGRATION_PURPOSE:-clinical_integration_staging}"
+  ECRF_PRIVACY_INTEGRATION_RECIPIENT: "${ECRF_PRIVACY_INTEGRATION_RECIPIENT:-clinic_ecrf}"
+  ECRF_PRIVACY_INTEGRATION_RECORD_CLASS: "${ECRF_PRIVACY_INTEGRATION_RECORD_CLASS:-clinical_integration_staging}"
+  ECRF_PRIVACY_PARTICIPANT_RECORD_CLASS: "${ECRF_PRIVACY_PARTICIPANT_RECORD_CLASS:-participant_evidence}"
+  ECRF_PRIVACY_SAFETY_PURPOSE: "${ECRF_PRIVACY_SAFETY_PURPOSE:-safety_legal_obligation}"
+  ECRF_PRIVACY_SAFETY_RECORD_CLASS: "${ECRF_PRIVACY_SAFETY_RECORD_CLASS:-safety_data}"
+  ECRF_PRIVACY_AI_PURPOSE_PREFIX: "${ECRF_PRIVACY_AI_PURPOSE_PREFIX:-clinical_ai_assistance}"
+  ECRF_PRIVACY_AI_RECORD_CLASS: "${ECRF_PRIVACY_AI_RECORD_CLASS:-ai_assistance}"
+  ECRF_PRIVACY_AI_RECIPIENT: "${ECRF_PRIVACY_AI_RECIPIENT:-clinical_ai_broker}"
+  ECRF_PRIVACY_AI_TRANSFER: "${ECRF_PRIVACY_AI_TRANSFER:-approved_ai_region}"
+  ECRF_PRIVACY_ARTIFACT_DISK: "${ECRF_PRIVACY_ARTIFACT_DISK:-local}"
+  ECRF_PRIVACY_ADAPTER_ID: "${ECRF_PRIVACY_ADAPTER_ID:?privacy adapter id is required}"
+  ECRF_PRIVACY_ADAPTER_SHARED_SECRET: "${ECRF_PRIVACY_ADAPTER_SHARED_SECRET:?privacy adapter HMAC secret is required}"
+  ECRF_PRIVACY_SIGNATURE_TOLERANCE: "${ECRF_PRIVACY_SIGNATURE_TOLERANCE:-300}"
+  ECRF_PRIVACY_HOST_ENDPOINT: "${ECRF_PRIVACY_HOST_ENDPOINT:?privacy host HTTPS endpoint is required}"
+  ECRF_PRIVACY_HOST_APPROVED_HOST: "${ECRF_PRIVACY_HOST_APPROVED_HOST:?privacy host allowlist entry is required}"
+  ECRF_PRIVACY_HOST_APPROVED_PORT: "${ECRF_PRIVACY_HOST_APPROVED_PORT:-443}"
+  ECRF_PRIVACY_HOST_APPROVED_PATH: "${ECRF_PRIVACY_HOST_APPROVED_PATH:-/events}"
+  ECRF_PRIVACY_HOST_TIMEOUT_SECONDS: "${ECRF_PRIVACY_HOST_TIMEOUT_SECONDS:-15}"
+  ECRF_PRIVACY_HOST_MAX_ATTEMPTS: "${ECRF_PRIVACY_HOST_MAX_ATTEMPTS:-8}"
+  ECRF_PRIVACY_HOST_CLAIM_LEASE_SECONDS: "${ECRF_PRIVACY_HOST_CLAIM_LEASE_SECONDS:-120}"
+  ECRF_PRIVACY_HOST_RETRY_BASE_SECONDS: "${ECRF_PRIVACY_HOST_RETRY_BASE_SECONDS:-30}"
+  ECRF_PRIVACY_PROCESSOR_NOTIFY_MINUTES: "${ECRF_PRIVACY_PROCESSOR_NOTIFY_MINUTES:-60}"
+  CLINICAL_AI_ENABLED: "${CLINICAL_AI_ENABLED:-false}"
+  CLINICAL_AI_BROKER_PROVIDER: "${CLINICAL_AI_BROKER_PROVIDER:-strefaankiet-ai-broker}"
+  CLINICAL_AI_BROKER_URL: "${CLINICAL_AI_BROKER_URL:-}"
+  CLINICAL_AI_BROKER_SHARED_SECRET: "${CLINICAL_AI_BROKER_SHARED_SECRET:-}"
+  CLINICAL_AI_APPROVED_BROKER_HOSTS: "${CLINICAL_AI_APPROVED_BROKER_HOSTS:-}"
+  CLINICAL_AI_DATA_REGION: "${CLINICAL_AI_DATA_REGION:-eu}"
+  CLINICAL_AI_RETENTION_MODE: "${CLINICAL_AI_RETENTION_MODE:-zero_retention}"
+  CLINICAL_AI_TIMEOUT_SECONDS: "${CLINICAL_AI_TIMEOUT_SECONDS:-30}"
+  CLINICAL_AI_MAX_INPUT_BYTES: "${CLINICAL_AI_MAX_INPUT_BYTES:-262144}"
+  CLINICAL_AI_MAX_OUTPUT_BYTES: "${CLINICAL_AI_MAX_OUTPUT_BYTES:-262144}"
+  E2B_ADAPTER_IDENTIFIER: "${E2B_ADAPTER_IDENTIFIER:-}"
+  E2B_ADAPTER_SHARED_SECRET: "${E2B_ADAPTER_SHARED_SECRET:-}"
+  E2B_ADAPTER_SIGNATURE_TOLERANCE: "${E2B_ADAPTER_SIGNATURE_TOLERANCE:-300}"
+  E2B_ADAPTER_MAX_ATTEMPTS: "${E2B_ADAPTER_MAX_ATTEMPTS:-5}"
+  E2B_ADAPTER_CLAIM_LEASE_SECONDS: "${E2B_ADAPTER_CLAIM_LEASE_SECONDS:-300}"
+  E2B_ADAPTER_RETRY_BASE_SECONDS: "${E2B_ADAPTER_RETRY_BASE_SECONDS:-30}"
+  REGULATED_EVIDENCE_ED25519_KEYS: "${REGULATED_EVIDENCE_ED25519_KEYS:-}"
+
+x-runtime: &runtime
+  image: "${ECRF_APP_IMAGE:?immutable application image is required}"
+  environment:
+    <<: *app-environment
+  networks: [backend]
+  init: true
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  restart: unless-stopped
+  labels:
+    clinic.release: "${ECRF_RELEASE:?release is required}"
+    clinic.siem.sink-id: "${ECRF_SIEM_SINK_ID:?SIEM sink id is required}"
+  logging:
+    driver: json-file
+    options:
+      max-size: 20m
+      max-file: "5"
+
+services:
+  app:
+    <<: *runtime
+    volumes:
+      - clinic-storage:/var/www/html/storage
+      - clinic-backups:/backups
+    tmpfs:
+      - /run/clinic-backup-scratch:size=${ECRF_BACKUP_SCRATCH_SIZE:-4g},mode=0700,uid=82,gid=82
+    healthcheck:
+      test: ["CMD", "php", "artisan", "clinic:readiness", "--startup-only", "--quiet"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    stop_grace_period: 30s
+    deploy:
+      replicas: ${ECRF_APP_REPLICAS:-2}
+      update_config: {parallelism: 1, order: start-first, failure_action: rollback}
+      rollback_config: {parallelism: 1, order: stop-first}
+
+  web:
+    image: "${ECRF_WEB_IMAGE:?immutable web image is required}"
+    environment:
+      CLINIC_DOMAIN: "${CLINIC_DOMAIN:?CLINIC_DOMAIN is required}"
+    depends_on:
+      release-gate:
+        condition: service_completed_successfully
+    expose: ["80"]
+    volumes:
+      - clinic-storage:/var/www/html/storage:ro
+    networks: [backend, edge]
+    init: true
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    labels:
+      clinic.release: "${ECRF_RELEASE:?release is required}"
+      clinic.siem.sink-id: "${ECRF_SIEM_SINK_ID:?SIEM sink id is required}"
+      clinic.edge.waf-policy-id: "${ECRF_WAF_POLICY_ID:?WAF policy id is required}"
+      clinic.edge.tls-certificate-id: "${ECRF_TLS_CERTIFICATE_ID:?TLS certificate id is required}"
+      traefik.enable: "true"
+      traefik.docker.network: "${ECRF_EDGE_NETWORK:?external TLS proxy network is required}"
+      traefik.http.routers.clinic-ecrf.rule: "Host(`${CLINIC_DOMAIN:?CLINIC_DOMAIN is required}`)"
+      traefik.http.routers.clinic-ecrf.entrypoints: "${ECRF_TRAEFIK_ENTRYPOINT:-websecure}"
+      traefik.http.routers.clinic-ecrf.tls: "true"
+      traefik.http.routers.clinic-ecrf.tls.certresolver: "${ECRF_TRAEFIK_CERT_RESOLVER:-letsencrypt}"
+      traefik.http.routers.clinic-ecrf.service: clinic-ecrf
+      traefik.http.services.clinic-ecrf.loadbalancer.server.port: "80"
+      traefik.http.services.clinic-ecrf.loadbalancer.healthcheck.path: /api/operations/live
+      traefik.http.services.clinic-ecrf.loadbalancer.healthcheck.hostname: "${CLINIC_DOMAIN:?CLINIC_DOMAIN is required}"
+      traefik.http.services.clinic-ecrf.loadbalancer.healthcheck.interval: 15s
+    deploy:
+      replicas: ${ECRF_WEB_REPLICAS:-2}
+      update_config: {parallelism: 1, order: start-first, failure_action: rollback}
+      rollback_config: {parallelism: 1, order: stop-first}
+    healthcheck:
+      test: ["CMD-SHELL", "wget --quiet --spider --header='Host: '$${CLINIC_DOMAIN} http://127.0.0.1/api/operations/live"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
+
+  worker:
+    <<: *runtime
+    command: ["php", "artisan", "queue:work", "--queue=default,ai", "--sleep=1", "--tries=3", "--timeout=120", "--backoff=5", "--max-time=3600", "--max-jobs=1000", "--memory=256"]
+    depends_on:
+      app:
+        condition: service_healthy
+    volumes:
+      - clinic-storage:/var/www/html/storage
+    healthcheck:
+      test: ["CMD", "php", "artisan", "clinic:heartbeat", "worker", "--check", "--max-age=90", "--quiet"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 45s
+    stop_grace_period: 150s
+    deploy:
+      replicas: ${ECRF_WORKER_REPLICAS:-2}
+      update_config: {parallelism: 1, order: start-first, failure_action: rollback}
+
+  scheduler:
+    <<: *runtime
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      app:
+        condition: service_healthy
+    volumes:
+      - clinic-storage:/var/www/html/storage
+    healthcheck:
+      test: ["CMD", "php", "artisan", "clinic:heartbeat", "scheduler", "--check", "--max-age=150", "--quiet"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    stop_grace_period: 30s
+    deploy:
+      replicas: ${ECRF_SCHEDULER_REPLICAS:-2}
+      update_config: {parallelism: 1, order: start-first, failure_action: rollback}
+
+  release-gate:
+    <<: *runtime
+    command: ["php", "artisan", "clinic:production-preflight", "--json"]
+    restart: "no"
+    depends_on:
+      app:
+        condition: service_healthy
+      worker:
+        condition: service_healthy
+      scheduler:
+        condition: service_healthy
+    volumes:
+      - clinic-storage:/var/www/html/storage
+      - clinic-backups:/backups
+    tmpfs:
+      - /run/clinic-backup-scratch:size=${ECRF_BACKUP_SCRATCH_SIZE:-4g},mode=0700,uid=82,gid=82
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: none
+
+networks:
+  backend:
+  edge:
+    external: true
+    name: "${ECRF_EDGE_NETWORK:?external TLS proxy network is required}"
+
+volumes:
+  clinic-storage:
+    external: true
+    name: "${ECRF_STORAGE_VOLUME:?external storage volume is required}"
+  clinic-backups:
+    external: true
+    name: "${ECRF_BACKUP_VOLUME:?encrypted backup staging volume is required}"

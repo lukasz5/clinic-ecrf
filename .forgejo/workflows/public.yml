@@ -1,0 +1,326 @@
+name: Build and deploy Clinic eCRF public site
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy the signed public image after the quality gate
+        required: true
+        type: boolean
+        default: true
+
+concurrency:
+  group: clinic-ecrf-public
+  cancel-in-progress: false
+
+env:
+  CONTAINER_REGISTRY: ${{ vars.CONTAINER_REGISTRY || 'git.strefabadan.pl' }}
+  PUBLIC_CONTAINER_IMAGE: ${{ vars.PUBLIC_CONTAINER_IMAGE || 'strefa-ankiet/ecrf-public' }}
+  PUBLIC_URL: ${{ vars.PUBLIC_URL || 'https://clinic.strefaankiet.pl' }}
+  PUBLIC_DOMAIN: ${{ vars.PUBLIC_DOMAIN || 'clinic.strefaankiet.pl' }}
+
+jobs:
+  quality:
+    name: Public-site quality gate
+    runs-on: docker
+    container: ghcr.io/catthehacker/ubuntu:act-22.04@sha256:b40b8af93baee90b83f29c834440873300c8478809535786dbf79fa836c086ac
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: https://github.com/shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: "8.4"
+          extensions: dom, mbstring, sodium, xml
+          coverage: none
+
+      - name: Setup Node
+        uses: https://data.forgejo.org/actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+
+      - name: Install public-build dependencies
+        run: |
+          composer validate --strict --no-check-publish
+          composer install --no-dev --no-interaction --prefer-dist --no-progress
+          npm ci
+
+      - name: Render and validate the database-free public site
+        env:
+          APP_ENV: production
+          APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          APP_URL: ${{ env.PUBLIC_URL }}
+          CACHE_STORE: array
+          CLINIC_DOMAIN: ${{ env.PUBLIC_DOMAIN }}
+          CLINIC_PUBLIC_MARKETING_ONLY: "true"
+          ECRF_RELEASE: ${{ github.sha }}
+          GOOGLE_ANALYTICS_HOST: clinic.strefaankiet.pl
+          GOOGLE_ANALYTICS_MEASUREMENT_ID: G-ERMBKJ1CH8
+          QUEUE_CONNECTION: sync
+          SESSION_DRIVER: array
+        run: |
+          npm run test:analytics
+          npm run build
+          php artisan clinic:build-public-site --no-interaction
+          test -f storage/app/public-site/index.html
+          test -f storage/app/public-site/kontakt/index.html
+          test -f storage/app/public-site/samouczki/index.html
+          grep -Fq 'Przygotuj badanie krok po kroku.' storage/app/public-site/samouczki/index.html
+          test -f storage/app/public-site/legal/privacy/index.html
+          test -f storage/app/public-site/legal/cookies/index.html
+          test -f storage/app/public-site/studio/maker/index.html
+          test -f storage/app/public-site/studio/reader/index.html
+          test -f storage/app/public-site/release.json
+          test -f storage/app/public-site/sitemap.xml
+          grep -Fq '<loc>https://clinic.strefaankiet.pl/</loc>' storage/app/public-site/sitemap.xml
+          grep -Fq '<loc>https://clinic.strefaankiet.pl/samouczki</loc>' storage/app/public-site/sitemap.xml
+          ! grep -Fq '/studio/' storage/app/public-site/sitemap.xml
+          grep -Fxq 'Sitemap: https://clinic.strefaankiet.pl/sitemap.xml' storage/app/public-site/robots.txt
+          grep -Fq 'Clinic eCRF' storage/app/public-site/index.html
+          grep -Fq 'Dane z badania w jednym, uporządkowanym procesie.' storage/app/public-site/index.html
+          grep -Fq 'Darmowy system eCRF open source do badań klinicznych' storage/app/public-site/index.html
+          grep -Fq 'id="wycena"' storage/app/public-site/white-label/index.html
+          test -f storage/app/public-site/ecrf-co-to-jest/index.html
+          test -f storage/app/public-site/porownanie-systemow-ecrf/index.html
+          test -f storage/app/public-site/llms.txt
+          test -f storage/app/public-site/images/marketing/og-clinic-ecrf.png
+          grep -Fq '<loc>https://clinic.strefaankiet.pl/white-label</loc>' storage/app/public-site/sitemap.xml
+          ! grep -rlF '<?php' storage/app/public-site --include='*.html'
+          grep -Fq 'content="G-ERMBKJ1CH8"' storage/app/public-site/index.html
+          grep -Fq 'data-analytics-consent' storage/app/public-site/index.html
+          ! grep -Fq 'G-F04WHT3KS0' storage/app/public-site/index.html
+          ! grep -Fq 'name="marketing-analytics"' storage/app/public-site/kontakt/index.html
+          ! grep -Fq 'name="marketing-analytics"' storage/app/public-site/legal/privacy/index.html
+          grep -Fq 'href="https://clinic.strefaankiet.pl/studio/maker/"' storage/app/public-site/index.html
+          grep -Fq 'href="https://clinic.strefaankiet.pl/studio/reader/"' storage/app/public-site/index.html
+          grep -Fq 'eCRF Maker' storage/app/public-site/studio/maker/index.html
+          grep -Fq 'eCRF Studio Reader' storage/app/public-site/studio/reader/index.html
+          ! grep -Fq 'href="/login"' storage/app/public-site/index.html
+          ! grep -Fq 'studio.clinic.strefaankiet.pl' storage/app/public-site/index.html
+          ! grep -Fq 'reader.clinic.strefaankiet.pl' storage/app/public-site/index.html
+          grep -Fq '"release": "${{ github.sha }}"' storage/app/public-site/release.json
+
+      - name: Validate public deployment contracts
+        run: |
+          sh -n ops/deploy-public.sh
+          sh -n ops/rollback-public.sh
+          docker compose -f docker-compose.public.yml config --no-interpolate --quiet
+          docker compose -f docker-compose.public.yml config --no-interpolate --services | grep -Fx public
+          docker compose -f docker-compose.public.yml config --no-interpolate | grep -F 'traefik.http.routers.clinic-ecrf-public.rule'
+          grep -Fq 'absolute_redirect off;' docker/nginx/public.conf
+          grep -Fq 'map $request_uri $clinic_content_security_policy' docker/nginx/public.conf
+          grep -Fq '~^/(?:index\.html)?(?:\?.*)?$' docker/nginx/public.conf
+          grep -Fq 'https://www.googletagmanager.com' docker/nginx/public.conf
+          grep -Fq 'https://region1.google-analytics.com' docker/nginx/public.conf
+
+  image:
+    name: Build, scan and sign immutable public image
+    needs: quality
+    runs-on: docker
+    container: ghcr.io/catthehacker/ubuntu:act-22.04@sha256:b40b8af93baee90b83f29c834440873300c8478809535786dbf79fa836c086ac
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      public_reference: ${{ steps.reference.outputs.public_reference }}
+      public_prefix: ${{ steps.reference.outputs.public_prefix }}
+
+    steps:
+      - name: Checkout
+        uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Validate registry and signing credentials
+        env:
+          REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+          REGISTRY_READ_TOKEN: ${{ secrets.REGISTRY_READ_TOKEN }}
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+          COSIGN_PUBLIC_KEY: ${{ secrets.COSIGN_PUBLIC_KEY }}
+        run: |
+          set -eu
+          test -n "$REGISTRY_USERNAME"
+          test -n "$REGISTRY_PASSWORD"
+          test -n "$REGISTRY_READ_TOKEN"
+          test -n "$COSIGN_PRIVATE_KEY"
+          test -n "$COSIGN_PASSWORD"
+          test -n "$COSIGN_PUBLIC_KEY"
+          case "$CONTAINER_REGISTRY" in ''|*[!A-Za-z0-9._:-]*) exit 1 ;; esac
+          case "$PUBLIC_CONTAINER_IMAGE" in ''|*[!A-Za-z0-9._/-]*) exit 1 ;; esac
+
+      - name: Set up Docker Buildx
+        uses: https://github.com/docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Log in to Forgejo container registry
+        uses: https://github.com/docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ${{ env.CONTAINER_REGISTRY }}
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_PASSWORD }}
+
+      - name: Build and push public image
+        id: public_build
+        uses: https://github.com/docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          target: public
+          push: true
+          platforms: ${{ vars.DEPLOY_PLATFORM || 'linux/amd64' }}
+          build-args: |
+            ECRF_RELEASE=${{ github.sha }}
+          tags: |
+            ${{ env.CONTAINER_REGISTRY }}/${{ env.PUBLIC_CONTAINER_IMAGE }}:sha-${{ github.sha }}
+            ${{ env.CONTAINER_REGISTRY }}/${{ env.PUBLIC_CONTAINER_IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            clinic.mode=public-marketing-only
+          provenance: true
+          sbom: true
+
+      - name: Create immutable deployment reference
+        id: reference
+        run: |
+          set -eu
+          public_digest="${{ steps.public_build.outputs.digest }}"
+          case "$public_digest" in sha256:????????????????????????????????????????????????????????????????) ;; *) exit 1 ;; esac
+          public_prefix="$CONTAINER_REGISTRY/$PUBLIC_CONTAINER_IMAGE"
+          printf 'public_reference=%s@%s\n' "$public_prefix" "$public_digest" >> "$GITHUB_OUTPUT"
+          printf 'public_prefix=%s\n' "$public_prefix" >> "$GITHUB_OUTPUT"
+
+      - name: Inspect and scan published image
+        env:
+          PUBLIC_REFERENCE: ${{ steps.reference.outputs.public_reference }}
+          TRIVY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          TRIVY_PASSWORD: ${{ secrets.REGISTRY_READ_TOKEN }}
+        run: |
+          docker buildx imagetools inspect "$PUBLIC_REFERENCE"
+          docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD aquasec/trivy:0.67.2@sha256:e2b22eac59c02003d8749f5b8d9bd073b62e30fefaef5b7c8371204e0a4b0c08 image --image-src remote --username "$TRIVY_USERNAME" --password "$TRIVY_PASSWORD" --exit-code 1 --ignore-unfixed --severity CRITICAL "$PUBLIC_REFERENCE"
+
+      - name: Install Cosign prerequisites
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends gettext-base
+          rm -rf /var/lib/apt/lists/*
+
+      - name: Install Cosign
+        uses: https://github.com/sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        with:
+          cosign-release: v3.0.6
+
+      - name: Sign and verify public image digest
+        env:
+          PUBLIC_REFERENCE: ${{ steps.reference.outputs.public_reference }}
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+          COSIGN_PUBLIC_KEY: ${{ secrets.COSIGN_PUBLIC_KEY }}
+        run: |
+          set -eu
+          cosign sign --yes --key env://COSIGN_PRIVATE_KEY "$PUBLIC_REFERENCE"
+          printf '%s\n' "$COSIGN_PUBLIC_KEY" > /tmp/clinic-ecrf-cosign.pub
+          cosign verify --key /tmp/clinic-ecrf-cosign.pub "$PUBLIC_REFERENCE"
+          rm -f /tmp/clinic-ecrf-cosign.pub
+
+  deploy:
+    name: Deploy public site
+    needs: image
+    if: ${{ github.ref == 'refs/heads/master' && ((github.event_name == 'push' && vars.AUTO_DEPLOY_PUBLIC == 'true') || (github.event_name == 'workflow_dispatch' && github.event.inputs.deploy == 'true')) }}
+    runs-on: docker
+    container: ghcr.io/catthehacker/ubuntu:act-22.04@sha256:b40b8af93baee90b83f29c834440873300c8478809535786dbf79fa836c086ac
+    timeout-minutes: 30
+    environment: production
+
+    steps:
+      - name: Checkout deployment bundle
+        uses: https://data.forgejo.org/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Validate deployment configuration
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          REGISTRY_READ_TOKEN: ${{ secrets.REGISTRY_READ_TOKEN }}
+          PUBLIC_REFERENCE: ${{ needs.image.outputs.public_reference }}
+        run: |
+          set -eu
+          test -n "$DEPLOY_HOST"
+          test -n "$DEPLOY_USER"
+          test -n "$DEPLOY_PATH"
+          test -n "$DEPLOY_SSH_KEY"
+          test -n "$DEPLOY_KNOWN_HOSTS"
+          test -n "$REGISTRY_USERNAME"
+          test -n "$REGISTRY_READ_TOKEN"
+          case "$DEPLOY_HOST" in ''|*[!A-Za-z0-9.:-]*) exit 1 ;; esac
+          case "$DEPLOY_USER" in ''|*[!A-Za-z0-9_.-]*) exit 1 ;; esac
+          case "${DEPLOY_PORT:-22}" in ''|*[!0-9]*) exit 1 ;; esac
+          case "$DEPLOY_PATH" in /*) ;; *) exit 1 ;; esac
+          case "$DEPLOY_PATH" in *[!A-Za-z0-9_./-]*) exit 1 ;; esac
+          case "$REGISTRY_USERNAME" in *[!A-Za-z0-9_.@-]*) exit 1 ;; esac
+          case "$PUBLIC_URL" in https://*) ;; *) exit 1 ;; esac
+          case "$PUBLIC_URL" in *[!A-Za-z0-9.:/_-]*) exit 1 ;; esac
+          case "$PUBLIC_DOMAIN" in ''|*[!A-Za-z0-9.-]*) exit 1 ;; esac
+          case "$PUBLIC_REFERENCE" in "$CONTAINER_REGISTRY/$PUBLIC_CONTAINER_IMAGE"@sha256:*) ;; *) exit 1 ;; esac
+
+      - name: Configure pinned SSH host
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/deploy_key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/deploy_key"
+          chmod 644 "$HOME/.ssh/known_hosts"
+
+      - name: Upload public deployment bundle
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          port="${DEPLOY_PORT:-22}"
+          tar -czf deployment-public-bundle.tgz docker-compose.public.yml ops/deploy-public.sh ops/rollback-public.sh
+          ssh -i "$HOME/.ssh/deploy_key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$port" "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH'"
+          scp -i "$HOME/.ssh/deploy_key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -P "$port" deployment-public-bundle.tgz "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/deployment-public-bundle.tgz"
+          ssh -i "$HOME/.ssh/deploy_key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$port" "$DEPLOY_USER@$DEPLOY_HOST" "cd '$DEPLOY_PATH' && tar -xzf deployment-public-bundle.tgz && chmod 700 ops/deploy-public.sh ops/rollback-public.sh"
+
+      - name: Authenticate deployment host to registry
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          REGISTRY_READ_TOKEN: ${{ secrets.REGISTRY_READ_TOKEN }}
+        run: |
+          port="${DEPLOY_PORT:-22}"
+          printf '%s\n' "$REGISTRY_READ_TOKEN" | ssh -i "$HOME/.ssh/deploy_key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$port" "$DEPLOY_USER@$DEPLOY_HOST" "docker login '$CONTAINER_REGISTRY' --username '$REGISTRY_USERNAME' --password-stdin"
+
+      - name: Deploy and verify public HTTPS
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          PUBLIC_REFERENCE: ${{ needs.image.outputs.public_reference }}
+          PUBLIC_PREFIX: ${{ needs.image.outputs.public_prefix }}
+        run: |
+          port="${DEPLOY_PORT:-22}"
+          ssh -i "$HOME/.ssh/deploy_key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "$port" "$DEPLOY_USER@$DEPLOY_HOST" "DEPLOY_PATH='$DEPLOY_PATH' PUBLIC_IMAGE='$PUBLIC_REFERENCE' RELEASE='${{ github.sha }}' EXPECTED_PUBLIC_IMAGE_PREFIX='$PUBLIC_PREFIX' PUBLIC_URL='$PUBLIC_URL' PUBLIC_DOMAIN='$PUBLIC_DOMAIN' sh '$DEPLOY_PATH/ops/deploy-public.sh'"

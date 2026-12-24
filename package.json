@@ -1,0 +1,22 @@
+{
+    "$schema": "https://www.schemastore.org/package.json",
+    "name": "@strefaankiet/clinic-ecrf",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "vite build",
+        "test:analytics": "node --test tests/js/marketing-analytics.test.mjs",
+        "dev": "vite",
+        "check": "npm run test:analytics && npm run build",
+        "wiki:check": "node scripts/validate-wiki.mjs"
+    },
+    "devDependencies": {
+        "@fontsource-variable/instrument-sans": "^5.3.1",
+        "@tailwindcss/vite": "^4.0.0",
+        "concurrently": "^9.0.1",
+        "daisyui": "5.7.47",
+        "laravel-vite-plugin": "^3.1",
+        "tailwindcss": "^4.0.0",
+        "vite": "^8.0.0"
+    }
+}

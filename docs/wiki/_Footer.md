@@ -1,0 +1,1 @@
+Dokumentacja Clinic eCRF 0.5.1, produkt StrefyBadań. Źródło kontrolowane: `docs/wiki` w repozytorium eCRF. Materiał nie zastępuje protokołu, SOP, walidacji ani porady prawnej. Kontakt: [info@strefabadan.pl](mailto:info@strefabadan.pl), [WhatsApp +48 512 303 100](https://wa.me/48512303100).

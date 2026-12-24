@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clinic.strefaankiet.pl/schemas/clinic-crf.v1.schema.json",
+  "title": "Clinic CRF definition v1",
+  "description": "Strict, portable schema for the legacy clinic-crf.v1 definition accepted by Clinic eCRF Studio and the commercial eCRF runtime.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "fields"],
+  "properties": {
+    "version": {
+      "const": "clinic-crf.v1"
+    },
+    "fields": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/$defs/field"
+      }
+    }
+  },
+  "$defs": {
+    "fieldPath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^(?!(?:constructor|prototype)(?:\\.|$))(?!.*\\.(?:constructor|prototype)(?:\\.|$))[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)*$"
+    },
+    "jsonValue": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "boolean" },
+        { "type": "null" },
+        { "type": "number", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+        { "type": "array", "items": { "$ref": "#/$defs/jsonValue" } },
+        { "type": "object", "additionalProperties": { "$ref": "#/$defs/jsonValue" } }
+      ]
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "label", "type"],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/fieldPath"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "\\S"
+        },
+        "type": {
+          "enum": [
+            "string",
+            "text",
+            "integer",
+            "number",
+            "boolean",
+            "date",
+            "datetime",
+            "choice",
+            "multichoice"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "unit": {
+          "oneOf": [
+            {
+              "type": "string",
+              "maxLength": 40
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "min": {
+          "type": "number",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "max": {
+          "type": "number",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "precision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          }
+        },
+        "terminology": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": { "$ref": "#/$defs/jsonValue" }
+            },
+            {
+              "type": "array",
+              "items": { "$ref": "#/$defs/jsonValue" }
+            }
+          ]
+        },
+        "source": {
+          "enum": ["site", "subject", "device", "ehr", "derived"]
+        },
+        "min_length": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "max_length": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": ["choice", "multichoice"]
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "properties": {
+              "options": true
+            },
+            "required": ["options"]
+          }
+        }
+      ]
+    }
+  }
+}

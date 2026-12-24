@@ -1,0 +1,17 @@
+# Third-party notices
+
+StrefaBadań eCRF Studio korzysta z poniższych projektów open source. Pełna,
+wiążąca lista wersji znajduje się w `package-lock.json`; przed każdym wydaniem
+należy wygenerować SBOM i ponownie sprawdzić licencje zależności przechodnich.
+
+| Projekt | Zastosowanie | Licencja |
+| --- | --- | --- |
+| Vue.js | interfejs Maker i Reader | MIT |
+| Lucide | ikony interfejsu | ISC |
+| Inter / Fontsource | lokalnie dostarczany font | SIL Open Font License 1.1 |
+| Vite | build aplikacji | MIT |
+| TypeScript | kontrola typów | Apache-2.0 |
+| Vitest | testy | MIT |
+
+Kod tych projektów pozostaje objęty ich własnymi licencjami. Nazwy projektów
+nie oznaczają poparcia StrefaBadań eCRF Studio przez ich autorów.

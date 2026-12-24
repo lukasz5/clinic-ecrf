@@ -1,0 +1,4 @@
+Contact: mailto:security@strefaankiet.pl
+Contact: https://clinic.strefaankiet.pl
+Preferred-Languages: pl, en
+Policy: ./SECURITY.md

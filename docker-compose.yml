@@ -1,0 +1,140 @@
+x-app-environment: &app-environment
+  DB_CONNECTION: pgsql
+  DB_HOST: postgres
+  DB_PORT: 5432
+  DB_DATABASE: clinic_ecrf
+  DB_USERNAME: clinic
+  DB_PASSWORD: change-me-local-only
+  REDIS_CLIENT: phpredis
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  SESSION_DRIVER: database
+  CACHE_STORE: redis
+  QUEUE_CONNECTION: database
+  DB_QUEUE_RETRY_AFTER: 180
+  DB_QUEUE_AFTER_COMMIT: true
+
+services:
+  app:
+    build:
+      context: .
+      target: runtime
+    env_file: .env
+    environment:
+      <<: *app-environment
+      APP_URL: http://127.0.0.1:8088
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - clinic-storage:/var/www/html/storage
+    tmpfs:
+      - /run/clinic-backup-scratch:size=1g,mode=0700,uid=82,gid=82
+    healthcheck:
+      test: ["CMD", "php", "artisan", "clinic:readiness", "--startup-only", "--quiet"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      target: web
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "8088:80"
+    volumes:
+      - clinic-storage:/var/www/html/storage:ro
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1/api/operations/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      target: runtime
+    command: ["php", "artisan", "queue:work", "--queue=default,ai", "--sleep=1", "--tries=3", "--timeout=120", "--backoff=5", "--max-time=3600", "--max-jobs=1000", "--memory=256"]
+    env_file: .env
+    environment:
+      <<: *app-environment
+    depends_on:
+      app:
+        condition: service_healthy
+    volumes:
+      - clinic-storage:/var/www/html/storage
+    healthcheck:
+      test: ["CMD", "php", "artisan", "clinic:heartbeat", "worker", "--check", "--max-age=90", "--quiet"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    stop_grace_period: 150s
+    restart: unless-stopped
+
+  scheduler:
+    build:
+      context: .
+      target: runtime
+    command: ["php", "artisan", "schedule:work"]
+    env_file: .env
+    environment:
+      <<: *app-environment
+    depends_on:
+      app:
+        condition: service_healthy
+    volumes:
+      - clinic-storage:/var/www/html/storage
+    healthcheck:
+      test: ["CMD", "php", "artisan", "clinic:heartbeat", "scheduler", "--check", "--max-age=150", "--quiet"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: clinic_ecrf
+      POSTGRES_USER: clinic
+      POSTGRES_PASSWORD: change-me-local-only
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - clinic-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clinic -d clinic_ecrf"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6381:6379"
+    volumes:
+      - clinic-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  clinic-postgres:
+  clinic-redis:
+  clinic-storage:
