@@ -14,7 +14,7 @@ return [
         'repository_url' => env('CLINIC_REPOSITORY_URL', 'https://github.com/lukasz5/clinic-ecrf'),
         'license_name' => 'AGPL-3.0',
         'license_url' => 'https://www.gnu.org/licenses/agpl-3.0.html',
-        'version' => '0.5.1',
+        'version' => '0.5.2',
     ],
 
     /*

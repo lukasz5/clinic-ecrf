@@ -12,7 +12,7 @@ Profil badania włącza właściwy zestaw procesów regulowanych i kontroli oper
 | D | badanie wydajnościowe IVD pod IVDR | próbki, custody, aliquots, laboratorium, QC, kontrolowane wyniki i migawki analizy | laboratorium, system jakości IVD i kanał zgłoszeniowy |
 | MIXED | protokół łączący więcej niż jeden zakres | suma aktywowanych modułów z rozdzieleniem odpowiedzialności i dowodów | uzgodniona klasyfikacja oraz plan współdziałania właściwych procesów |
 
-W wersji 0.5.1 codzienną pracę z ekranu obejmuje profil A, poza podsumowaniem zamknięcia badania. Moduły profili B, C, D i MIXED mają na ekranach tylko podgląd, a ich pełna obsługa wymaga wdrożenia. Listę braków zawiera [Funkcje bez ekranu](Podrecznik-uzytkownika#funkcje-bez-ekranu).
+W wersji 0.5.2 codzienną pracę z ekranu obejmuje profil A, poza podsumowaniem zamknięcia badania. Moduły profili B, C, D i MIXED mają na ekranach tylko podgląd, a ich pełna obsługa wymaga wdrożenia. Listę braków zawiera [Funkcje bez ekranu](Podrecznik-uzytkownika#funkcje-bez-ekranu).
 
 ## Aktywacja profilu
 

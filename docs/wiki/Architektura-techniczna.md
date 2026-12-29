@@ -1,6 +1,6 @@
 # Architektura techniczna
 
-Ta strona opisuje implementację kandydata technicznego Clinic eCRF 0.5.1. Nie jest deklaracją kwalifikacji infrastruktury ani dopuszczenia systemu do konkretnego badania. Stan wdrożenia należy zawsze potwierdzić dla używanego obrazu, konfiguracji i środowiska.
+Ta strona opisuje implementację kandydata technicznego Clinic eCRF 0.5.2. Nie jest deklaracją kwalifikacji infrastruktury ani dopuszczenia systemu do konkretnego badania. Stan wdrożenia należy zawsze potwierdzić dla używanego obrazu, konfiguracji i środowiska.
 
 ## Granica systemu
 

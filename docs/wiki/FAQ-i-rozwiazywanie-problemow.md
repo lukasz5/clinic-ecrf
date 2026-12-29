@@ -54,7 +54,7 @@ Sprawdź status ukończenia, otwarte query, wymagane podpisy, SDV i SDR oraz akt
 
 ## Nie mogę zablokować bazy
 
-Program wymaga, aby każdy uczestnik miał status `Ukończony`, `Wycofany` albo `Niezakwalifikowany`, a każdy formularz status `Zablokowany`. Potrzebne jest też podsumowanie zamknięcia zatwierdzone przez drugą osobę. W wersji 0.5.1 nie ma ekranu do jego przygotowania, dlatego skontaktuj się z administratorem środowiska.
+Program wymaga, aby każdy uczestnik miał status `Ukończony`, `Wycofany` albo `Niezakwalifikowany`, a każdy formularz status `Zablokowany`. Potrzebne jest też podsumowanie zamknięcia zatwierdzone przez drugą osobę. W wersji 0.5.2 nie ma ekranu do jego przygotowania, dlatego skontaktuj się z administratorem środowiska.
 
 ## Potrzebuję poprawić zablokowany formularz
 
@@ -88,7 +88,7 @@ Dozwolone przejścia zależą od bieżącego statusu. Dla pominięcia lub niewyk
 
 ### Nie mogę dodać wiersza grupy powtarzalnej
 
-Wersja 0.5.1 nie ma ekranu do wpisywania wierszy grupy powtarzalnej, mimo że przyjmuje definicje `clinic-crf.v3` z takimi grupami. Rozwiązania zastępcze opisuje [Wizyty i wprowadzanie danych](Wizyty-i-wprowadzanie-danych).
+Wersja 0.5.2 nie ma ekranu do wpisywania wierszy grupy powtarzalnej, mimo że przyjmuje definicje `clinic-crf.v3` z takimi grupami. Rozwiązania zastępcze opisuje [Wizyty i wprowadzanie danych](Wizyty-i-wprowadzanie-danych).
 
 ### Nie mogę utworzyć query
 

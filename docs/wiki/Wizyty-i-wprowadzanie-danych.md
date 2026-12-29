@@ -40,7 +40,7 @@ Jeżeli formularz został utworzony automatycznie, nie dodawaj duplikatu. Lista 
 
 ## Grupy powtarzalne
 
-Definicja `clinic-crf.v3` może zawierać grupę powtarzalną, na przykład leki, zdarzenia albo pomiary. Wersja 0.5.1 nie ma ekranu do dodawania ani poprawiania wierszy takiej grupy. Obsługuje je wyłącznie strona serwera, która pilnuje limitu wierszy, powodu korekty i historii.
+Definicja `clinic-crf.v3` może zawierać grupę powtarzalną, na przykład leki, zdarzenia albo pomiary. Wersja 0.5.2 nie ma ekranu do dodawania ani poprawiania wierszy takiej grupy. Obsługuje je wyłącznie strona serwera, która pilnuje limitu wierszy, powodu korekty i historii.
 
 Do czasu dodania ekranu zaplanuj stałą liczbę pól w formularzu v2, na przykład trzy zestawy pól na leki towarzyszące, albo osobną wizytę lub formularz dla każdego powtórzenia.
 

@@ -92,7 +92,7 @@ Po zatwierdzonym odblokowaniu bazy badanie pozostaje wstrzymane. Wznowienie jest
 
 ## Zablokuj bazę
 
-> W wersji 0.5.1 blokady bazy nie da się dokończyć z samych ekranów. Program wymaga aktualnego podsumowania zamknięcia (closeout), które przygotowuje jedna osoba, a zatwierdza druga, i nie ma dla niego formularza. Bez zatwierdzonego podsumowania przycisk `Zablokuj bazę` kończy się odmową. Sposób jego przygotowania ustal z administratorem środowiska przed startem badania.
+> W wersji 0.5.2 blokady bazy nie da się dokończyć z samych ekranów. Program wymaga aktualnego podsumowania zamknięcia (closeout), które przygotowuje jedna osoba, a zatwierdza druga, i nie ma dla niego formularza. Bez zatwierdzonego podsumowania przycisk `Zablokuj bazę` kończy się odmową. Sposób jego przygotowania ustal z administratorem środowiska przed startem badania.
 
 Blokadę wykonaj po zakończeniu uzgodnień, zamknięciu wymaganych query, przeglądach i podpisach. Badanie musi mieć status `Aktywny` albo `Wstrzymany`, każdy uczestnik status `Ukończony`, `Wycofany` albo `Niezakwalifikowany`, a każdy formularz status `Zablokowany`. Operacja wymaga hasła i uzasadnienia. Odblokowanie rozpoczyna się wnioskiem, a decyzję podejmuje druga uprawniona osoba.
 
@@ -126,7 +126,7 @@ Badanie można zamknąć dopiero po blokadzie bazy, więc ten etap także zależ
 | Brak aktywnego harmonogramu | Dodaj pozycję harmonogramu z opublikowanym formularzem |
 | Brak przeszkolonego właściciela | Członkostwo całego badania, właściwa rola i aktualne szkolenie |
 | Badanie wstrzymane lub zablokowane | Użyj kontrolowanego wznowienia lub workflow odblokowania |
-| Brak podsumowania zamknięcia przy `Zablokuj bazę` | W wersji 0.5.1 nie ma ekranu do jego przygotowania; skontaktuj się z administratorem środowiska |
+| Brak podsumowania zamknięcia przy `Zablokuj bazę` | W wersji 0.5.2 nie ma ekranu do jego przygotowania; skontaktuj się z administratorem środowiska |
 | Niezgodny zestaw konfiguracji | Wycofaj zmianę albo opublikuj nowy, integralny zestaw zgodnie z procesem |
 
 Zmiany wersji protokołu opisuje strona [Zmiany protokołu i odchylenia](Zmiany-protokolu-i-odchylenia). Pełna kolejność pracy: [Podręcznik użytkownika](Podrecznik-uzytkownika).

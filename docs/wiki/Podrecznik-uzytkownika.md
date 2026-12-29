@@ -56,11 +56,11 @@ Rozpocznij od [Role i uprawnienia](Role-i-uprawnienia), a następnie przejdź do
 | Zbieranie danych | Wizyty, CRF, korekty z powodem | Rewizje danych i historia zmian |
 | Kontrola jakości | Reguły, query, SDV/SDR, podpisy | Dane gotowe do blokady |
 | Zmiana kontrolowana | Poprawka, re-consent, odchylenie | Udokumentowana analiza wpływu i działania |
-| Zamknięcie | Wstrzymanie zmian, blokada formularzy, eksport, blokada bazy | Kontrolowany, sprawdzalny stan końcowy. Blokada bazy wymaga podsumowania, które nie ma ekranu w wersji 0.5.1 |
+| Zamknięcie | Wstrzymanie zmian, blokada formularzy, eksport, blokada bazy | Kontrolowany, sprawdzalny stan końcowy. Blokada bazy wymaga podsumowania, które nie ma ekranu w wersji 0.5.2 |
 
 ## Funkcje bez ekranu
 
-W wersji 0.5.1 program ma te funkcje po stronie serwera, ale nie ma dla nich formularzy ani przycisków. Zanim uwzględnisz je w planie badania, uzgodnij z administratorem środowiska, kto i w jaki sposób je obsłuży.
+W wersji 0.5.2 program ma te funkcje po stronie serwera, ale nie ma dla nich formularzy ani przycisków. Zanim uwzględnisz je w planie badania, uzgodnij z administratorem środowiska, kto i w jaki sposób je obsłuży.
 
 | Funkcja | Co działa na ekranach | Czego brakuje |
 | --- | --- | --- |

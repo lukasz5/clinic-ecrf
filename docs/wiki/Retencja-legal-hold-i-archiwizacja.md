@@ -38,7 +38,7 @@ Suma kontrolna potwierdza spójność pliku. WORM zapewnia mechanizm blokady zmi
 
 ## Zmień zamknięte badanie na Archived
 
-> Archiwizacja wymaga zamkniętego badania, a zamknięcie wymaga blokady bazy z zatwierdzonym podsumowaniem zamknięcia. W wersji 0.5.1 nie ma ekranu do przygotowania tego podsumowania, więc tego procesu nie ukończysz z samych ekranów. Kopię archiwalną eksportu możesz utworzyć wcześniej.
+> Archiwizacja wymaga zamkniętego badania, a zamknięcie wymaga blokady bazy z zatwierdzonym podsumowaniem zamknięcia. W wersji 0.5.2 nie ma ekranu do przygotowania tego podsumowania, więc tego procesu nie ukończysz z samych ekranów. Kopię archiwalną eksportu możesz utworzyć wcześniej.
 
 1. Formalnie zamknij badanie po bieżącym database lock i zatwierdzonym closeout snapshot.
 2. Dopiero po zamknięciu utwórz nowy eksport całego badania. Jego manifest wiąże eksport z bieżącym closeout i `lock_generation`.

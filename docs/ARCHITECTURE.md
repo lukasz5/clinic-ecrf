@@ -42,7 +42,7 @@ flowchart TB
     AI --> Review
 ```
 
-## Model danych funkcjonalnego rdzenia 0.5.1
+## Model danych funkcjonalnego rdzenia 0.5.2
 
 - `tenants`, `users` — lokalny scope oraz przyszłe ID z OIDC StrefyAnkiet;
 - `studies`, `study_sites`, `study_memberships` — study/site scoped RBAC;

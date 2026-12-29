@@ -12,7 +12,7 @@ W `Użytkownicy` administrator może zmienić rolę organizacyjną albo status a
 
 ## MFA
 
-MFA może być wymagane przy logowaniu oraz operacjach podwyższonego ryzyka, takich jak awaryjne odślepienie. Drugim składnikiem jest sześciocyfrowy kod wysyłany na adres e-mail konta. Kod jest jednorazowy i ważny przez 10 minut. Aplikacje uwierzytelniające i klucze sprzętowe nie są obsługiwane w wersji 0.5.1. Wymóg kodu przy logowaniu włącza administrator środowiska, w ustawieniach domyślnych jest wyłączony.
+MFA może być wymagane przy logowaniu oraz operacjach podwyższonego ryzyka, takich jak awaryjne odślepienie. Drugim składnikiem jest sześciocyfrowy kod wysyłany na adres e-mail konta. Kod jest jednorazowy i ważny przez 10 minut. Aplikacje uwierzytelniające i klucze sprzętowe nie są obsługiwane w wersji 0.5.2. Wymóg kodu przy logowaniu włącza administrator środowiska, w ustawieniach domyślnych jest wyłączony.
 
 Program nie ma ekranu do zmiany adresu e-mail konta. Gdy użytkownik traci dostęp do skrzynki, administrator potwierdza tożsamość zgodnie z procedurą, dezaktywuje dotychczasowe konto i zaprasza osobę na nowy adres.
 

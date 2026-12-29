@@ -27,7 +27,7 @@ Możliwe dalsze statusy obejmują:
 - `Wycofany`,
 - `Ukończony`.
 
-Status `Po randomizacji` istnieje w programie, ale wersja 0.5.1 nie ma ekranu randomizacji.
+Status `Po randomizacji` istnieje w programie, ale wersja 0.5.2 nie ma ekranu randomizacji.
 
 ### Zapisz ocenę kwalifikacji
 
