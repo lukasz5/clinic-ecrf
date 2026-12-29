@@ -39,7 +39,9 @@
         <tr><td colspan="6" class="py-10 text-center text-slate-500">Brak poprawek protokołu.</td></tr>
     @endforelse
     </tbody></table></div>
-    @if($canManage)
+    @if($canManage && $study->status->locksConfiguration())
+    <p class="card-body border-t border-slate-200 text-sm text-slate-600">Baza badania jest zablokowana albo badanie zakończono, dlatego dokumentów zgody i protokołu nie można już zmienić.</p>
+    @elseif($canManage)
     <div class="card-body border-t border-slate-200">
         <div class="mb-6 rounded-xl border border-slate-200 p-4">
             <h3 class="font-semibold text-ink">Nowa wersja dokumentu ponownej zgody</h3>

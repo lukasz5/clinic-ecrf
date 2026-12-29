@@ -7,6 +7,7 @@ use App\Models\Study;
 use App\Services\Audit\AuditTrailService;
 use App\Services\Audit\CanonicalJson;
 use App\Services\Clinical\ClinicalAccessService;
+use App\Services\Clinical\StudyConfigurationGate;
 use App\Services\Crf\ClinicCrfCanonicalJson;
 use App\Services\Crf\CrfPackageImportService;
 use App\Services\Crf\CrfSchemaValidator;
@@ -28,6 +29,7 @@ class CrfFormController extends Controller
         ClinicalAccessService $access,
         CrfSchemaValidator $validator,
         AuditTrailService $audit,
+        StudyConfigurationGate $configuration,
     ): RedirectResponse {
         $access->assertStudy($request->user(), $study, 'form.manage');
         $request->merge([
@@ -46,7 +48,8 @@ class CrfFormController extends Controller
         $decoded = $this->decodeDefinition($data['schema_definition']);
         $validator->validateDefinition($decoded['definition']);
         $canonical = ClinicCrfCanonicalJson::encode($decoded['definition_for_storage']);
-        DB::transaction(function () use ($study, $data, $decoded, $canonical, $request, $audit): void {
+        DB::transaction(function () use ($study, $data, $decoded, $canonical, $request, $audit, $configuration): void {
+            $configuration->assertOpen($study);
             $form = $study->forms()->create([
                 'uuid' => (string) Str::uuid(),
                 'code' => $data['code'],
@@ -72,6 +75,7 @@ class CrfFormController extends Controller
         ClinicalAccessService $access,
         CrfPackageImportService $packages,
         AuditTrailService $audit,
+        StudyConfigurationGate $configuration,
     ): RedirectResponse {
         $access->assertStudy($request->user(), $study, 'form.manage');
         $request->validate([
@@ -109,7 +113,8 @@ class CrfFormController extends Controller
             ],
         ])->validate();
 
-        DB::transaction(function () use ($study, $metadata, $decoded, $request, $audit): void {
+        DB::transaction(function () use ($study, $metadata, $decoded, $request, $audit, $configuration): void {
+            $configuration->assertOpen($study);
             $form = $study->forms()->create([
                 'uuid' => (string) Str::uuid(),
                 'code' => $metadata['code'],
@@ -149,11 +154,13 @@ class CrfFormController extends Controller
         ClinicalAccessService $access,
         AuditTrailService $audit,
         CrfSchemaValidator $validator,
+        StudyConfigurationGate $configuration,
     ): RedirectResponse {
         $form->loadMissing('study.tenant');
         $access->assertStudy($request->user(), $form->study, 'form.manage');
 
-        DB::transaction(function () use ($form, $audit, $request, $validator): void {
+        DB::transaction(function () use ($form, $audit, $request, $validator, $configuration): void {
+            $configuration->assertOpen($form->study);
             $locked = CrfForm::query()->whereKey($form->id)->lockForUpdate()->firstOrFail();
             $locked->loadMissing('study.tenant');
             if ($locked->status !== 'draft') {

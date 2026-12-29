@@ -35,7 +35,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/up', fn () => response()->json([
     'status' => 'ok',
     'service' => 'clinic-ecrf',
-    'release_stage' => 'functional-core-0.6.0-all-profile-technical-candidate-not-qualified-for-live-trials',
+    'release_stage' => 'functional-core-0.6.1-all-profile-technical-candidate-not-qualified-for-live-trials',
 ]));
 
 Route::middleware(EnsurePublicMarketingSite::class)->group(function (): void {

@@ -127,6 +127,8 @@ Archiwizacja badania wymaga odrębnego kontrolowanego eksportu po formalnym clos
 - Object Lock w trybie `COMPLIANCE` i `retain_until`;
 - zweryfikowany podpis receipt.
 
+Skąd wziąć podpis i jak ustawić archiwum, opisuje strona [Retencja, legal hold i archiwizacja](Retencja-legal-hold-i-archiwizacja).
+
 Archive request przygotowuje maker po ponownym uwierzytelnieniu, a zatwierdza inna uprawniona osoba. Dopiero wtedy status może przejść z Closed do Archived.
 
 ## Legal hold i dyspozycja

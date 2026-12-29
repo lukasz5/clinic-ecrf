@@ -33,7 +33,9 @@
 </div></section>
 <section class="card mt-6" aria-labelledby="build-create-title"><div class="card-body">
     <h2 class="section-title" id="build-create-title">Przygotuj pakiet do przeglądu</h2>
-    @if($hasPending)
+    @if($study->status->locksConfiguration())
+    <p class="mt-2 text-sm">Baza badania jest zablokowana albo badanie zakończono, dlatego konfiguracji nie można już zmienić.</p>
+    @elseif($hasPending)
     <p class="mt-2 text-sm" role="status">Istnieje pakiet oczekujący na niezależny przegląd. Nie można równolegle wygenerować kolejnego pakietu.</p>
     @elseif($study->active_study_build_release_id && $amendments->isEmpty())
     <p class="mt-2 text-sm">Kolejna konfiguracja wymaga kontrolowanej poprawki protokołu. Najpierw <a class="underline" href="{{ route('profile-a.index', $study) }}">przygotuj poprawkę</a> względem aktywnej wersji.</p>
@@ -71,7 +73,7 @@
     <details class="mt-3"><summary class="cursor-pointer underline">Przejrzyj utrwaloną konfigurację</summary><pre class="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words text-xs" tabindex="0" role="region" aria-label="Zawartość pakietu {{ $release->version }}">{{ json_encode($release->manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre></details>
     @if($release->status === 'draft' && $release->generated_by === auth()->id())
     <p class="mt-4 text-sm">Ten pakiet musi zatwierdzić druga uprawniona osoba.</p>
-    @elseif($release->status === 'draft' && $canApprove)
+    @elseif($release->status === 'draft' && $canApprove && ! $study->status->locksConfiguration())
     <form class="mt-4 grid gap-3" method="post" action="{{ route('clinical-extensions.study-builds.approve', $release) }}">
         @csrf
         <div><label for="build-password-{{ $release->id }}">Potwierdź hasłem po przeglądzie konfiguracji</label>

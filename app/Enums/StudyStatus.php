@@ -12,4 +12,9 @@ enum StudyStatus: string
     case DatabaseLocked = 'database_locked';
     case Closed = 'closed';
     case Archived = 'archived';
+
+    public function locksConfiguration(): bool
+    {
+        return in_array($this, [self::DatabaseLocked, self::Closed, self::Archived], true);
+    }
 }

@@ -418,6 +418,7 @@ class ClinicalExportService
             ->where('lock_generation', $study->lock_generation)
             ->whereHas('approval')
             ->with('approval')
+            ->orderByDesc('attempt')
             ->first();
         if (! $snapshot || ! $snapshot->approval) {
             return null;

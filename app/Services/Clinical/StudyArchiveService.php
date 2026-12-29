@@ -46,14 +46,14 @@ class StudyArchiveService
             $lockedStudy = Study::query()->whereKey($study->id)->lockForUpdate()->with('tenant')->firstOrFail();
             $this->assertArchiveDelegation($lockedStudy, $maker);
             if ($lockedStudy->status !== StudyStatus::Closed) {
-                $this->invalid('status', 'Archiwizacja wymaga formalnie zamkniętego badania.');
+                $this->invalid('status', 'Zarchiwizować można tylko zamknięte badanie.');
             }
             if ($lockedStudy->lock_generation < 1 || ! $lockedStudy->closed_at || ! $lockedStudy->closed_by) {
-                $this->invalid('status', 'Zamknięte badanie nie ma kompletnego dowodu lifecycle i database lock.');
+                $this->invalid('status', 'W danych badania brakuje zapisu o blokadzie bazy albo o zamknięciu.');
             }
             if (StudyArchiveRequest::query()->where('study_id', $lockedStudy->id)
                 ->where('lock_generation', $lockedStudy->lock_generation)->exists()) {
-                $this->invalid('archive', 'Dla bieżącej generacji lock istnieje już żądanie archiwizacji.');
+                $this->invalid('archive', 'Wniosek o archiwizację tego badania już istnieje.');
             }
 
             [$lockedCheckpoint, $export, $policy, $snapshot, $approval, $closeAudit] =
@@ -141,14 +141,14 @@ class StudyArchiveService
                 ->lockForUpdate()->firstOrFail();
             $this->assertArchiveDelegation($study, $checker);
             if ($lockedRequest->status !== 'pending') {
-                $this->invalid('archive', 'Żądanie archiwizacji zostało już rozstrzygnięte.');
+                $this->invalid('archive', 'Ten wniosek jest już zatwierdzony.');
             }
             if ($lockedRequest->requested_by === $checker->id) {
-                $this->invalid('checker', 'Maker nie może zatwierdzić własnej archiwizacji.');
+                $this->invalid('checker', 'Archiwizację zatwierdza inna osoba niż ta, która przygotowała wniosek.');
             }
             if ($study->status !== StudyStatus::Closed
                 || $study->lock_generation !== $lockedRequest->lock_generation) {
-                $this->invalid('status', 'Stan badania lub generacja lock zmieniły się po przygotowaniu archiwizacji.');
+                $this->invalid('status', 'Stan badania zmienił się po przygotowaniu wniosku.');
             }
 
             [$checkpoint, $export, $policy, $snapshot, $approval, $closeAudit] =
@@ -157,7 +157,7 @@ class StudyArchiveService
                 || $policy->id !== $lockedRequest->record_retention_policy_id
                 || $export->id !== $lockedRequest->clinical_export_id
                 || $checkpoint->id !== $lockedRequest->archive_checkpoint_id) {
-                $this->invalid('archive', 'Powiązania immutable archive request nie odpowiadają bieżącym dowodom.');
+                $this->invalid('archive', 'Wniosek nie odpowiada obecnemu eksportowi, kopii w archiwum albo podsumowaniu zamknięcia.');
             }
             $this->assertEvidence($study, $checkpoint, $export, $policy, $snapshot, $approval, $closeAudit);
             $expectedManifest = $this->evidenceManifest(
@@ -176,7 +176,7 @@ class StudyArchiveService
                 hash('sha256', CanonicalJson::encode($expectedManifest)),
                 (string) $lockedRequest->request_sha256,
             ) || CanonicalJson::encode($expectedManifest) !== CanonicalJson::encode($lockedRequest->evidence_manifest)) {
-                $this->invalid('archive', 'Manifest żądania archiwizacji jest nieaktualny lub naruszony.');
+                $this->invalid('archive', 'Suma kontrolna wniosku nie zgadza się z danymi badania.');
             }
 
             $decisionAt = now();
@@ -251,7 +251,7 @@ class StudyArchiveService
         $checkpoint = ArchiveCheckpoint::query()->whereKey($checkpointId)
             ->where('study_id', $study->id)->lockForUpdate()->first();
         if (! $checkpoint) {
-            $this->invalid('archive_checkpoint', 'Checkpoint nie należy do tego badania.');
+            $this->invalid('archive_checkpoint', 'Ta kopia nie należy do tego badania.');
         }
         $export = ClinicalExport::query()->whereKey($checkpoint->clinical_export_id)
             ->lockForUpdate()->firstOrFail();
@@ -261,7 +261,7 @@ class StudyArchiveService
             ->where('record_class', 'clinical_data_archive')
             ->lockForUpdate()->first();
         if (! $policy) {
-            $this->invalid('policy', 'Brak polityki clinical_data_archive dla badania.');
+            $this->invalid('policy', 'Badanie nie ma okresu przechowywania dla rodzaju „Dane kliniczne i archiwum”.');
         }
 
         $snapshot = $this->closeout->assertApprovedForClose($study);
@@ -277,7 +277,7 @@ class StudyArchiveService
             ->where('entity_id', (string) $study->id)
             ->latest('id')->first();
         if (! $closeAudit) {
-            $this->invalid('closeout', 'Brak immutable audit event formalnego zamknięcia badania.');
+            $this->invalid('closeout', 'W historii działań nie ma zapisu o zamknięciu badania.');
         }
 
         return [$checkpoint, $export, $policy, $snapshot, $approval, $closeAudit];
@@ -296,11 +296,11 @@ class StudyArchiveService
             || $policy->record_class !== 'clinical_data_archive' || $policy->status !== 'approved'
             || ! $policy->approved_at || ! $policy->effective_from || $policy->effective_from->isFuture()
             || ! $policy->worm_required) {
-            $this->invalid('policy', 'Archiwizacja wymaga obowiązującej, zatwierdzonej polityki clinical_data_archive z WORM.');
+            $this->invalid('policy', 'Archiwizacja wymaga zatwierdzonego okresu przechowywania dla rodzaju „Dane kliniczne i archiwum”.');
         }
         if ($snapshot->study_id !== $study->id || $snapshot->lock_generation !== $study->lock_generation
             || $approval->study_id !== $study->id || $approval->study_closeout_snapshot_id !== $snapshot->id) {
-            $this->invalid('closeout', 'Closeout snapshot nie odpowiada bieżącej generacji lock badania.');
+            $this->invalid('closeout', 'Podsumowanie zamknięcia nie dotyczy obecnej blokady bazy.');
         }
         if ($export->tenant_id !== $study->tenant_id || $export->study_id !== $study->id
             || $export->subject_id !== null || $export->export_type !== 'study_export'
@@ -309,7 +309,7 @@ class StudyArchiveService
             || ! $this->validHash($export->artifact_sha256)
             || ! is_array($export->manifest)
             || $export->completed_at->lt($study->closed_at)) {
-            $this->invalid('export', 'Wymagany jest kompletny eksport całego badania utworzony po formalnym closeout.');
+            $this->invalid('export', 'Potrzebny jest eksport całego badania utworzony po jego zamknięciu.');
         }
 
         $manifestHash = hash('sha256', CanonicalJson::encode($export->manifest));
@@ -328,7 +328,7 @@ class StudyArchiveService
             || ($archiveBinding['closeout_snapshot_uuid'] ?? null) !== $snapshot->uuid
             || ! $this->sameHash($archiveBinding['closeout_manifest_sha256'] ?? null, $snapshot->manifest_sha256)
             || ! $this->sameHash($archiveBinding['closeout_approval_sha256'] ?? null, $approval->approval_sha256)) {
-            $this->invalid('export', 'Manifest eksportu nie jest związany z bieżącym closeoutem i generacją lock.');
+            $this->invalid('export', 'Eksport nie jest powiązany z podsumowaniem, na podstawie którego zamknięto badanie. Utwórz nowy eksport.');
         }
 
         if ($checkpoint->tenant_id !== $study->tenant_id || $checkpoint->study_id !== $study->id
@@ -346,31 +346,27 @@ class StudyArchiveService
             || ! is_array($checkpoint->provider_receipt)
             || $checkpoint->created_at->lt($export->completed_at)
             || $checkpoint->verified_at->lt($checkpoint->created_at)) {
-            $this->invalid('archive_checkpoint', 'Checkpoint WORM jest niekompletny, nieaktualny albo nie odpowiada eksportowi.');
+            $this->invalid('archive_checkpoint', 'Kopia w archiwum nie ma jeszcze potwierdzonej niezmienności albo różni się od eksportu.');
         }
         $configuredProvider = config('clinic.archive.provider_id');
         if (! is_string($configuredProvider) || $configuredProvider === ''
             || ! hash_equals($configuredProvider, (string) $checkpoint->worm_provider)) {
-            $this->invalid('archive_checkpoint', 'Provider checkpointu nie odpowiada skonfigurowanemu adapterowi archiwum.');
+            $this->invalid('archive_checkpoint', 'Kopię potwierdzono dla innego archiwum niż ustawione teraz w programie.');
         }
 
-        $signedPayload = [
-            'archive_checkpoint_uuid' => $checkpoint->uuid,
-            'artifact_sha256' => $checkpoint->artifact_sha256,
-            'manifest_sha256' => $checkpoint->manifest_sha256,
-            'object_key_sha256' => hash('sha256', $checkpoint->object_key),
-            'provider_id' => $checkpoint->worm_provider,
-            'provider_receipt_id' => $checkpoint->provider_receipt_id,
-            'object_version_id' => $checkpoint->object_version_id,
-            'object_lock_mode' => $checkpoint->object_lock_mode,
-            'retention_until' => $checkpoint->retention_until->utc()->toIso8601String(),
-        ];
+        $signedPayload = $checkpoint->receiptPayload(
+            $checkpoint->worm_provider,
+            $checkpoint->provider_receipt_id,
+            $checkpoint->object_version_id,
+            $checkpoint->object_lock_mode,
+            $checkpoint->retention_until,
+        );
         $storedReceipt = $checkpoint->provider_receipt;
         $signature = $storedReceipt['provider_signature'] ?? null;
         unset($storedReceipt['provider_signature']);
         if (! is_string($signature)
             || CanonicalJson::encode($storedReceipt) !== CanonicalJson::encode($signedPayload)) {
-            $this->invalid('archive_checkpoint', 'Provider receipt nie odpowiada checkpointowi i jego sumom kontrolnym.');
+            $this->invalid('archive_checkpoint', 'Zapisane potwierdzenie nie zgadza się z kopią w archiwum.');
         }
         try {
             $signatureHash = $this->providerReceipts->verify(
@@ -378,11 +374,11 @@ class StudyArchiveService
                 $signature,
                 config('clinic.archive.receipt_public_key'),
             );
-        } catch (RuntimeException $exception) {
-            $this->invalid('archive_checkpoint', $exception->getMessage());
+        } catch (RuntimeException) {
+            $this->invalid('archive_checkpoint', 'Podpis potwierdzenia nie pasuje do klucza archiwum ustawionego w programie.');
         }
         if (! $this->sameHash($signatureHash, $checkpoint->provider_signature_sha256)) {
-            $this->invalid('archive_checkpoint', 'Hash podpisu provider receipt nie odpowiada zweryfikowanemu podpisowi.');
+            $this->invalid('archive_checkpoint', 'Zapisany podpis potwierdzenia został zmieniony.');
         }
     }
 
@@ -450,7 +446,7 @@ class StudyArchiveService
     private function assertArchiveDelegation(Study $study, User $user): void
     {
         if ($user->tenant_id !== $study->tenant_id || $user->status !== 'active') {
-            $this->invalid('archive', 'Użytkownik nie ma aktywnego konta w tenant badania.');
+            $this->invalid('archive', 'To konto nie jest aktywne w organizacji, która prowadzi badanie.');
         }
         $membership = StudyMembership::query()
             ->where('study_id', $study->id)
@@ -460,14 +456,14 @@ class StudyArchiveService
             ->whereIn('role', ['sponsor_admin', 'data_manager'])
             ->first();
         if (! $membership || ! $membership->hasCurrentTraining() || ! $membership->hasCurrentAccessReview()) {
-            $this->invalid('archive', 'Archiwizacja wymaga aktywnej, przeszkolonej i aktualnie zweryfikowanej delegacji globalnej.');
+            $this->invalid('archive', 'Archiwizację przygotowuje i zatwierdza administrator sponsora lub menedżer danych z zakresem całego badania, aktualnym szkoleniem i aktualnym przeglądem dostępu.');
         }
     }
 
     private function reauthenticate(User $actor, string $password): void
     {
         if (! Hash::check($password, $actor->password)) {
-            $this->invalid('password', 'Ponowne uwierzytelnienie nie powiodło się.');
+            $this->invalid('password', 'Hasło jest nieprawidłowe.');
         }
     }
 

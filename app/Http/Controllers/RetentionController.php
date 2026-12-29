@@ -7,30 +7,31 @@ use App\Models\ClinicalExport;
 use App\Models\LegalHold;
 use App\Models\RecordRetentionPolicy;
 use App\Models\Study;
-use App\Models\StudyArchiveRequest;
 use App\Services\Clinical\ClinicalAccessService;
+use App\Services\Clinical\StudyArchivalOverview;
 use App\Services\DataManagement\RecordRetentionService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 class RetentionController extends Controller
 {
-    public function index(Request $request, Study $study, ClinicalAccessService $access): View
+    public function index(Request $request, Study $study, ClinicalAccessService $access, StudyArchivalOverview $overview): View
     {
         $access->assertStudy($request->user(), $study, 'audit.read');
 
         return view('studies.retention', [
             'study' => $study,
-            'policies' => RecordRetentionPolicy::query()->where('study_id', $study->id)->orderBy('record_class')->get(),
-            'holds' => LegalHold::query()->where('study_id', $study->id)->latest('placed_at')->get(),
-            'exports' => ClinicalExport::query()->where('study_id', $study->id)->where('status', 'completed')->doesntHave('archiveCheckpoint')->latest()->get(),
-            'checkpoints' => ArchiveCheckpoint::query()->where('study_id', $study->id)->with('clinicalExport')->latest()->get(),
-            'archiveRequests' => StudyArchiveRequest::query()->where('study_id', $study->id)
-                ->with(['requester', 'approver', 'clinicalExport', 'archiveCheckpoint.clinicalExport'])
-                ->latest('requested_at')->get(),
+            'canManage' => $access->allowsStudy($request->user(), $study, 'study.manage'),
+            'canExport' => $access->allowsStudy($request->user(), $study, 'export.manage'),
+            ...$overview->build($study),
+            'policies' => RecordRetentionPolicy::query()->where('study_id', $study->id)->with('creator')->orderBy('record_class')->get(),
+            'holds' => LegalHold::query()->where('study_id', $study->id)->with('subject')->latest('placed_at')->get(),
+            'exports' => ClinicalExport::query()->where('study_id', $study->id)->where('status', 'completed')->doesntHave('archiveCheckpoint')->latest('id')->get(),
+            'checkpoints' => ArchiveCheckpoint::query()->where('study_id', $study->id)->with('clinicalExport', 'creator', 'verifier')->latest('id')->get(),
         ]);
     }
 
@@ -45,7 +46,7 @@ class RetentionController extends Controller
         ]);
         $service->createPolicy($study, $validated, $request->user(), $request);
 
-        return back()->with('status', 'Polityka przechowywania została zapisana jako wersja robocza.');
+        return back()->with('status', 'Okres przechowywania zapisano. Teraz zatwierdza go druga osoba.');
     }
 
     public function approvePolicy(Request $request, RecordRetentionPolicy $policy, ClinicalAccessService $access, RecordRetentionService $service): RedirectResponse
@@ -55,7 +56,7 @@ class RetentionController extends Controller
         $validated = $request->validate(['password' => ['required', 'string']]);
         $service->approvePolicy($policy, $request->user(), $validated['password'], $request);
 
-        return back()->with('status', 'Polityka retencji została niezależnie zatwierdzona.');
+        return back()->with('status', 'Okres przechowywania został zatwierdzony.');
     }
 
     public function placeHold(Request $request, Study $study, ClinicalAccessService $access, RecordRetentionService $service): RedirectResponse
@@ -78,7 +79,7 @@ class RetentionController extends Controller
         $validated = $request->validate(['password' => ['required', 'string'], 'reason' => ['required', 'string', 'min:10', 'max:4000']]);
         $service->releaseHold($hold, $request->user(), $validated['password'], $validated['reason'], $request);
 
-        return back()->with('status', 'Blokada usunięcia danych została niezależnie zwolniona.');
+        return back()->with('status', 'Blokada usunięcia danych została zwolniona.');
     }
 
     public function stageArchive(Request $request, Study $study, ClinicalAccessService $access, RecordRetentionService $service): RedirectResponse
@@ -88,25 +89,52 @@ class RetentionController extends Controller
         $export = ClinicalExport::query()->where('study_id', $study->id)->findOrFail($validated['clinical_export_id']);
         $service->stageArchive($export, $request->user(), $request);
 
-        return back()->with('status', 'Kopia archiwalna została utworzona i sprawdzona. Oczekuje na potwierdzenie niezmienności przez dostawcę repozytorium.');
+        return back()->with('status', 'Kopię zapisano w archiwum, a jej suma kontrolna się zgadza. Teraz druga osoba potwierdza, że kopii nie można zmienić.');
     }
 
     public function recordWormEvidence(Request $request, ArchiveCheckpoint $checkpoint, ClinicalAccessService $access, RecordRetentionService $service): RedirectResponse
     {
         $checkpoint->loadMissing('study');
         $access->assertStudy($request->user(), $checkpoint->study, 'export.manage');
+        $validated = $this->validatedReceipt($request, [
+            'provider_signature' => ['required', 'string', 'max:1000'],
+            'password' => ['required', 'string'],
+        ]);
+        $validated['provider_signature'] = preg_replace('/\s+/', '', $validated['provider_signature']);
+        $service->recordWormEvidence($checkpoint, $validated, $request->user(), $request);
+
+        return back()->with('status', 'Potwierdzono, że kopii w archiwum nie można zmienić.');
+    }
+
+    /** The file to be signed by the archive, built from the same data as the confirmation. */
+    public function receiptDocument(Request $request, ArchiveCheckpoint $checkpoint, ClinicalAccessService $access, RecordRetentionService $service): Response
+    {
+        $checkpoint->loadMissing('study');
+        $access->assertStudy($request->user(), $checkpoint->study, 'export.manage');
+        $document = $service->receiptDocument($checkpoint, $this->validatedReceipt($request));
+
+        return response($document, 200, [
+            'Content-Type' => 'application/json',
+            'Content-Disposition' => 'attachment; filename="potwierdzenie-archiwum-'.$checkpoint->uuid.'.json"',
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $extra
+     * @return array<string, mixed>
+     */
+    private function validatedReceipt(Request $request, array $extra = []): array
+    {
         $validated = $request->validate([
             'worm_provider' => ['required', 'string', 'max:120'],
             'object_version_id' => ['required', 'string', 'max:500'],
             'provider_receipt_id' => ['required', 'string', 'max:500'],
-            'provider_signature' => ['required', 'string', 'max:1000'],
             'object_lock_mode' => ['required', Rule::in(['COMPLIANCE'])],
             'retention_until' => ['required', 'date', 'after:today'],
-            'password' => ['required', 'string'],
+            ...$extra,
         ]);
         $validated['retention_until'] = Carbon::parse($validated['retention_until'])->endOfDay();
-        $service->recordWormEvidence($checkpoint, $validated, $request->user(), $request);
 
-        return back()->with('status', 'Potwierdzenie wersji i blokady zmian zostało zapisane przez niezależną osobę.');
+        return $validated;
     }
 }

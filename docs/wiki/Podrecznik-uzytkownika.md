@@ -60,7 +60,7 @@ Rozpocznij od [Role i uprawnienia](Role-i-uprawnienia), a następnie przejdź do
 
 ## Funkcje bez ekranu
 
-W wersji 0.6.0 program ma te funkcje po stronie serwera, ale nie ma dla nich formularzy ani przycisków. Zanim uwzględnisz je w planie badania, uzgodnij z administratorem środowiska, kto i w jaki sposób je obsłuży.
+W wersji 0.6.1 program ma te funkcje po stronie serwera, ale nie ma dla nich formularzy ani przycisków. Zanim uwzględnisz je w planie badania, uzgodnij z administratorem środowiska, kto i w jaki sposób je obsłuży.
 
 | Funkcja | Co działa na ekranach | Czego brakuje |
 | --- | --- | --- |

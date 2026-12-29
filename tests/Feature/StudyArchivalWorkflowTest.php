@@ -51,7 +51,7 @@ class StudyArchivalWorkflowTest extends TestCase
         $domain = $this->verifiedArchiveDomain();
 
         $this->actingAs($domain['maker'])->get(route('studies.retention', $domain['study']))
-            ->assertOk()->assertSee('Finalizacja lifecycle');
+            ->assertOk()->assertSee('Następny krok: przygotuj wniosek o archiwizację');
 
         $this->actingAs($domain['maker'])->post(route('studies.archive-requests.store', $domain['study']), [
             'archive_checkpoint_id' => $domain['checkpoint']->id,

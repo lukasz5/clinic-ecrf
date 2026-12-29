@@ -36,7 +36,7 @@ class StudyArchiveController extends Controller
             $request,
         );
 
-        return back()->with('status', 'Żądanie archiwizacji zapisano. Niezależny checker musi zweryfikować dowody i zatwierdzić przejście do Archived.');
+        return back()->with('status', 'Wniosek o archiwizację zapisano. Teraz zatwierdza go druga osoba.');
     }
 
     public function approve(
@@ -59,6 +59,6 @@ class StudyArchiveController extends Controller
             $request,
         );
 
-        return back()->with('status', 'Badanie zostało zarchiwizowane po niezależnej weryfikacji closeoutu, eksportu i receipt WORM.');
+        return back()->with('status', 'Badanie zostało zarchiwizowane.');
     }
 }

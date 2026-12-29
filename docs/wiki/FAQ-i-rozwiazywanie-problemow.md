@@ -94,7 +94,7 @@ Dozwolone przejścia zależą od bieżącego statusu. Dla pominięcia lub niewyk
 
 ### Nie mogę dodać wiersza grupy powtarzalnej
 
-Wersja 0.6.0 nie ma ekranu do wpisywania wierszy grupy powtarzalnej, mimo że przyjmuje definicje `clinic-crf.v3` z takimi grupami. Rozwiązania zastępcze opisuje [Wizyty i wprowadzanie danych](Wizyty-i-wprowadzanie-danych).
+Wersja 0.6.1 nie ma ekranu do wpisywania wierszy grupy powtarzalnej, mimo że przyjmuje definicje `clinic-crf.v3` z takimi grupami. Rozwiązania zastępcze opisuje [Wizyty i wprowadzanie danych](Wizyty-i-wprowadzanie-danych).
 
 ### Nie mogę utworzyć query
 

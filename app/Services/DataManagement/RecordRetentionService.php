@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Throwable;
 
 class RecordRetentionService
 {
@@ -34,7 +35,7 @@ class RecordRetentionService
             ->where('tenant_id', $study->tenant_id)->where('study_id', $study->id)
             ->where('record_class', $data['record_class'])->first();
         if ($existing?->approved_at !== null) {
-            throw ValidationException::withMessages(['record_class' => 'An approved policy already exists. Create a controlled replacement through an amendment.']);
+            throw ValidationException::withMessages(['record_class' => 'Ten okres przechowywania jest już zatwierdzony i nie można go zmienić.']);
         }
 
         return DB::transaction(function () use ($study, $data, $actor, $request, $existing): RecordRetentionPolicy {
@@ -66,13 +67,13 @@ class RecordRetentionService
     {
         $this->reauthenticate($actor, $password);
         if ($policy->created_by === $actor->id) {
-            throw ValidationException::withMessages(['approval' => 'Retention policy requires independent approval.']);
+            throw ValidationException::withMessages(['approval' => 'Okres przechowywania zatwierdza inna osoba niż ta, która go zapisała.']);
         }
 
         return DB::transaction(function () use ($policy, $actor, $request): RecordRetentionPolicy {
             $locked = RecordRetentionPolicy::query()->whereKey($policy->id)->lockForUpdate()->firstOrFail();
             if ($locked->status !== 'draft' || $locked->approved_at !== null) {
-                throw ValidationException::withMessages(['status' => 'Only a draft policy can be approved.']);
+                throw ValidationException::withMessages(['status' => 'Ten okres przechowywania jest już zatwierdzony.']);
             }
             $locked->update(['status' => 'approved', 'approved_by' => $actor->id, 'approved_at' => now(), 'effective_from' => now()]);
             $locked->loadMissing(['tenant', 'study']);
@@ -120,13 +121,13 @@ class RecordRetentionService
     {
         $this->reauthenticate($actor, $password);
         if ($hold->placed_by === $actor->id) {
-            throw ValidationException::withMessages(['approval' => 'Legal hold release requires an independent user.']);
+            throw ValidationException::withMessages(['approval' => 'Blokadę zwalnia inna osoba niż ta, która ją włączyła.']);
         }
 
         return DB::transaction(function () use ($hold, $actor, $reason, $request): LegalHold {
             $locked = LegalHold::query()->whereKey($hold->id)->lockForUpdate()->firstOrFail();
             if ($locked->status !== 'active' || $locked->released_at !== null) {
-                throw ValidationException::withMessages(['status' => 'Legal hold is no longer active.']);
+                throw ValidationException::withMessages(['status' => 'Ta blokada jest już zwolniona.']);
             }
             $locked->update(['status' => 'released', 'released_by' => $actor->id, 'released_at' => now(), 'release_reason' => $reason]);
             $locked->loadMissing(['tenant', 'study']);
@@ -145,45 +146,24 @@ class RecordRetentionService
     {
         $export->loadMissing(['study.tenant']);
         if ($export->status !== 'completed' || ! $export->artifact_disk || ! $export->artifact_path || ! $export->artifact_sha256) {
-            throw ValidationException::withMessages(['export' => 'Only a completed export with an integrity hash can be archived.']);
+            throw ValidationException::withMessages(['export' => 'W archiwum można zapisać tylko ukończony eksport z sumą kontrolną.']);
         }
         $policy = RecordRetentionPolicy::query()
             ->where('study_id', $export->study_id)->where('record_class', 'clinical_data_archive')
             ->where('status', 'approved')->first();
         if (! $policy) {
-            throw ValidationException::withMessages(['policy' => 'An approved clinical_data_archive retention policy is required.']);
+            throw ValidationException::withMessages(['policy' => 'Najpierw zapisz i zatwierdź okres przechowywania dla rodzaju „Dane kliniczne i archiwum”.']);
         }
         if (ArchiveCheckpoint::query()->where('clinical_export_id', $export->id)->exists()) {
-            throw ValidationException::withMessages(['export' => 'This export already has an archive checkpoint.']);
+            throw ValidationException::withMessages(['export' => 'Ten eksport jest już w archiwum.']);
         }
 
         $targetDisk = (string) config('clinic.archive.disk', 'local');
         if (app()->environment('production') && $targetDisk === $export->artifact_disk) {
-            throw ValidationException::withMessages(['archive' => 'Production archive storage must be independent from primary export storage.']);
+            throw ValidationException::withMessages(['archive' => 'Archiwum musi być oddzielone od dysku programu. Administrator serwera ustawia je w zmiennej ECRF_ARCHIVE_DISK.']);
         }
         $targetPath = 'regulated-archives/'.$export->study->uuid.'/'.$export->uuid.'.zip';
-        $source = Storage::disk($export->artifact_disk)->readStream($export->artifact_path);
-        if (! is_resource($source)) {
-            throw new RuntimeException('Could not open the controlled export for archival.');
-        }
-        try {
-            if (! Storage::disk($targetDisk)->put($targetPath, $source)) {
-                throw new RuntimeException('Archive storage rejected the artifact.');
-            }
-        } finally {
-            fclose($source);
-        }
-        $archived = Storage::disk($targetDisk)->readStream($targetPath);
-        if (! is_resource($archived)) {
-            throw new RuntimeException('Could not read the archived artifact for verification.');
-        }
-        $hash = hash_init('sha256');
-        hash_update_stream($hash, $archived);
-        fclose($archived);
-        $archivedHash = hash_final($hash);
-        if (! hash_equals($export->artifact_sha256, $archivedHash)) {
-            throw new RuntimeException('Archive read-after-write checksum mismatch.');
-        }
+        $archivedHash = $this->copyToArchive($export, $targetDisk, $targetPath);
 
         return DB::transaction(function () use ($export, $actor, $request, $policy, $targetDisk, $targetPath, $archivedHash): ArchiveCheckpoint {
             $hold = LegalHold::query()->where('study_id', $export->study_id)->where('status', 'active')->exists();
@@ -222,46 +202,23 @@ class RecordRetentionService
     {
         $this->reauthenticate($actor, $evidence['password']);
         if ($checkpoint->created_by === $actor->id) {
-            throw ValidationException::withMessages(['approval' => 'WORM evidence requires an independent verifier.']);
+            throw ValidationException::withMessages(['approval' => 'Kopię potwierdza inna osoba niż ta, która ją zapisała w archiwum.']);
         }
-        if ($checkpoint->status !== 'pending_worm_evidence' || $checkpoint->verified_at !== null) {
-            throw ValidationException::withMessages(['status' => 'Archive checkpoint is not awaiting WORM evidence.']);
-        }
-        if ($evidence['object_lock_mode'] !== 'COMPLIANCE') {
-            throw ValidationException::withMessages(['object_lock_mode' => 'Production WORM evidence requires provider-enforced COMPLIANCE mode.']);
-        }
-        if (! is_string(config('clinic.archive.provider_id'))
-            || ! hash_equals((string) config('clinic.archive.provider_id'), (string) $evidence['worm_provider'])) {
-            throw ValidationException::withMessages(['worm_provider' => 'Provider does not match the qualified archive adapter configuration.']);
-        }
-        if ($checkpoint->retention_until && $evidence['retention_until']->lt($checkpoint->retention_until)) {
-            throw ValidationException::withMessages(['retention_until' => 'Provider retention is shorter than the approved policy.']);
-        }
-        $signedPayload = [
-            'archive_checkpoint_uuid' => $checkpoint->uuid,
-            'artifact_sha256' => $checkpoint->artifact_sha256,
-            'manifest_sha256' => $checkpoint->manifest_sha256,
-            'object_key_sha256' => hash('sha256', $checkpoint->object_key),
-            'provider_id' => $evidence['worm_provider'],
-            'provider_receipt_id' => $evidence['provider_receipt_id'],
-            'object_version_id' => $evidence['object_version_id'],
-            'object_lock_mode' => $evidence['object_lock_mode'],
-            'retention_until' => $evidence['retention_until']->utc()->toIso8601String(),
-        ];
+        $signedPayload = $this->receiptPayload($checkpoint, $evidence);
         try {
             $signatureHash = $this->providerReceipts->verify(
                 $signedPayload,
                 $evidence['provider_signature'],
                 config('clinic.archive.receipt_public_key'),
             );
-        } catch (RuntimeException $exception) {
-            throw ValidationException::withMessages(['provider_signature' => $exception->getMessage()]);
+        } catch (RuntimeException) {
+            throw ValidationException::withMessages(['provider_signature' => 'Podpis nie pasuje. Podpisz plik pobrany po wpisaniu tych samych danych, bez żadnych zmian w jego treści, kluczem archiwum tej instalacji.']);
         }
 
         return DB::transaction(function () use ($checkpoint, $evidence, $actor, $request, $signedPayload, $signatureHash): ArchiveCheckpoint {
             $locked = ArchiveCheckpoint::query()->whereKey($checkpoint->id)->lockForUpdate()->firstOrFail();
             if ($locked->status !== 'pending_worm_evidence' || $locked->verified_at !== null) {
-                throw ValidationException::withMessages(['status' => 'Archive checkpoint was already verified.']);
+                throw ValidationException::withMessages(['status' => 'Ta kopia jest już potwierdzona.']);
             }
             $locked->update([
                 'status' => 'worm_evidence_recorded',
@@ -292,10 +249,94 @@ class RecordRetentionService
         }, 3);
     }
 
+    /** Whether this installation can check a confirmation signed by its archive. */
+    public function archiveConfigured(): bool
+    {
+        return filled(config('clinic.archive.provider_id'))
+            && $this->providerReceipts->acceptsKey(config('clinic.archive.receipt_public_key'));
+    }
+
+    /**
+     * Exact bytes to be signed outside the application.
+     *
+     * @param  array<string, mixed>  $evidence
+     */
+    public function receiptDocument(ArchiveCheckpoint $checkpoint, array $evidence): string
+    {
+        return CanonicalJson::encode($this->receiptPayload($checkpoint, $evidence));
+    }
+
+    /**
+     * @param  array<string, mixed>  $evidence
+     * @return array<string, string>
+     */
+    private function receiptPayload(ArchiveCheckpoint $checkpoint, array $evidence): array
+    {
+        if ($checkpoint->status !== 'pending_worm_evidence' || $checkpoint->verified_at !== null) {
+            throw ValidationException::withMessages(['status' => 'Ta kopia jest już potwierdzona.']);
+        }
+        if ($evidence['object_lock_mode'] !== 'COMPLIANCE') {
+            throw ValidationException::withMessages(['object_lock_mode' => 'Archiwum musi blokować zmiany w trybie COMPLIANCE.']);
+        }
+        if (! $this->archiveConfigured()) {
+            throw ValidationException::withMessages(['worm_provider' => 'Archiwum nie jest jeszcze ustawione. Administrator serwera uzupełnia ECRF_ARCHIVE_PROVIDER_ID i ECRF_ARCHIVE_RECEIPT_PUBLIC_KEY.']);
+        }
+        if (! hash_equals((string) config('clinic.archive.provider_id'), (string) $evidence['worm_provider'])) {
+            throw ValidationException::withMessages(['worm_provider' => 'Nazwa archiwum jest inna niż w ustawieniach programu.']);
+        }
+        if ($checkpoint->retention_until && $evidence['retention_until']->lt($checkpoint->retention_until)) {
+            throw ValidationException::withMessages(['retention_until' => 'Blokada w archiwum jest krótsza niż zatwierdzony okres przechowywania. Musi trwać co najmniej do '.$checkpoint->retention_until->format('Y-m-d').'.']);
+        }
+
+        return $checkpoint->receiptPayload(
+            $evidence['worm_provider'],
+            $evidence['provider_receipt_id'],
+            $evidence['object_version_id'],
+            $evidence['object_lock_mode'],
+            $evidence['retention_until'],
+        );
+    }
+
+    /** Copies the export and reads it back; returns the checksum of what the archive holds. */
+    private function copyToArchive(ClinicalExport $export, string $targetDisk, string $targetPath): string
+    {
+        $source = Storage::disk($export->artifact_disk)->exists($export->artifact_path)
+            ? Storage::disk($export->artifact_disk)->readStream($export->artifact_path)
+            : null;
+        if (! is_resource($source)) {
+            throw ValidationException::withMessages(['export' => 'Pliku tego eksportu nie ma już na dysku. Utwórz nowy eksport.']);
+        }
+        try {
+            if (! Storage::disk($targetDisk)->put($targetPath, $source)) {
+                throw new RuntimeException('Archive storage rejected the artifact.');
+            }
+            $archived = Storage::disk($targetDisk)->readStream($targetPath);
+            if (! is_resource($archived)) {
+                throw new RuntimeException('Could not read the archived artifact for verification.');
+            }
+            $hash = hash_init('sha256');
+            hash_update_stream($hash, $archived);
+            fclose($archived);
+            $archivedHash = hash_final($hash);
+        } catch (Throwable $exception) {
+            report($exception);
+            throw ValidationException::withMessages(['archive' => 'Nie udało się zapisać kopii w archiwum. Administrator serwera znajdzie przyczynę w dzienniku programu.']);
+        } finally {
+            if (is_resource($source)) {
+                fclose($source);
+            }
+        }
+        if (! hash_equals($export->artifact_sha256, $archivedHash)) {
+            throw ValidationException::withMessages(['archive' => 'Kopia w archiwum różni się od eksportu. Utwórz nowy eksport i zapisz go ponownie.']);
+        }
+
+        return $archivedHash;
+    }
+
     private function reauthenticate(User $actor, string $password): void
     {
         if (! Hash::check($password, $actor->password)) {
-            throw ValidationException::withMessages(['password' => 'Password confirmation failed.']);
+            throw ValidationException::withMessages(['password' => 'Hasło jest nieprawidłowe.']);
         }
     }
 

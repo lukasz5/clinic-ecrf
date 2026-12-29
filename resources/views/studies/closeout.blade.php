@@ -164,10 +164,10 @@
         <button class="btn-primary self-end" type="submit">Zamknij badanie</button>
     </form>
     @elseif($study->status->value === 'closed')
-    <p class="mt-1 max-w-3xl text-sm text-slate-600">Badanie jest zamknięte. Utwórz teraz eksport całego badania, zapisz go w archiwum i potwierdź, że kopii nie można zmienić.</p>
-    <div class="mt-4 flex flex-wrap gap-3"><a class="btn-primary" href="{{ route('studies.data-management', $study) }}">Utwórz eksport</a><a class="btn-secondary" href="{{ route('studies.retention', $study) }}">Przejdź do archiwizacji</a></div>
+    <p class="mt-1 max-w-3xl text-sm text-slate-600">Badanie jest zamknięte. Został ostatni etap: eksport całego badania zapisany w archiwum. Program poprowadzi Cię krok po kroku.</p>
+    <div class="mt-4 flex flex-wrap gap-3"><a class="btn-primary" href="{{ route('studies.retention', $study) }}">Przejdź do archiwizacji</a></div>
     @elseif($study->status->value === 'archived')
-    <p class="mt-1 text-sm text-slate-600">Badanie jest zamknięte i zarchiwizowane.</p>
+    <p class="mt-1 text-sm text-slate-600">Badanie jest zamknięte i zarchiwizowane od {{ $moment($study->archived_at) }}. <a class="font-medium text-clinic-700 underline" href="{{ route('studies.retention', $study) }}">Zobacz kopię w archiwum</a></p>
     @else
     <p class="mt-1 text-sm text-slate-600">Badanie zamkniesz po zablokowaniu bazy.</p>
     @endif

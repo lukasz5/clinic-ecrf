@@ -12,7 +12,7 @@ class CapabilityController extends Controller
         return response()->json([
             'product' => 'Clinic StrefaAnkiet eCRF',
             'contract_version' => 'clinic-capabilities.v1',
-            'release_stage' => 'functional-core-0.6.0-all-profile-technical-candidate-not-qualified-for-live-trials',
+            'release_stage' => 'functional-core-0.6.1-all-profile-technical-candidate-not-qualified-for-live-trials',
             'qualification_claims' => [
                 'technical_implementation_candidate' => true,
                 'csv_validation_executed' => false,

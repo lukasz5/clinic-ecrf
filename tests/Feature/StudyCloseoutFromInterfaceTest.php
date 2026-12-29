@@ -2,13 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Enums\FormStatus;
 use App\Enums\StudyStatus;
-use App\Models\CrfFormInstance;
-use App\Models\Study;
 use App\Models\StudyCloseoutSnapshot;
-use App\Models\Subject;
-use App\Models\SubjectVisit;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Audit\CanonicalJson;
@@ -18,6 +13,7 @@ use App\Support\CloseoutBlockers;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\Concerns\AssertsAccessibleMarkup;
+use Tests\Concerns\CompletesParticipants;
 use Tests\Concerns\ReleasesStudy;
 use Tests\Concerns\SubmitsRenderedForms;
 use Tests\TestCase;
@@ -25,6 +21,7 @@ use Tests\TestCase;
 class StudyCloseoutFromInterfaceTest extends TestCase
 {
     use AssertsAccessibleMarkup;
+    use CompletesParticipants;
     use RefreshDatabase;
     use ReleasesStudy;
     use SubmitsRenderedForms;
@@ -96,7 +93,7 @@ class StudyCloseoutFromInterfaceTest extends TestCase
         $this->assertAccessiblePage($this->actingAs($this->manager)->get($page)->getContent());
         $this->submitForm($this->admin, $page, '#/studies/\d+/close$#', ['reason' => 'Badanie zakończone zgodnie z protokołem', 'password' => 'secret-pass'])->assertSessionHasNoErrors();
         $this->assertSame(StudyStatus::Closed, $study->fresh()->status);
-        $this->actingAs($this->admin)->get($page)->assertSee('Utwórz eksport')->assertSee('Przejdź do archiwizacji');
+        $this->actingAs($this->admin)->get($page)->assertSee('Przejdź do archiwizacji');
     }
 
     public function test_a_change_after_the_summary_requires_a_new_one(): void
@@ -251,61 +248,5 @@ class StudyCloseoutFromInterfaceTest extends TestCase
         $this->assertFalse($this->hasForm($this->manager, $page, '#/closeout-snapshots$#'));
         $this->submitForm($this->manager, $page, '#/database-lock$#', ['reason' => 'Dane są kompletne i sprawdzone', 'password' => 'secret-pass'])->assertSessionHasNoErrors();
         $this->assertSame(StudyStatus::DatabaseLocked, $study->fresh()->status);
-    }
-
-    /** @return array{Study, string} a study whose only participant has finished */
-    private function studyReadyForSummary(): array
-    {
-        $study = $this->releasedStudy('pl', ['V1'], 'active');
-        $participant = $this->enrol($study);
-        $this->lockForm($participant, $this->form($participant, 'V1'));
-        $this->submitForm($this->investigator, $participant, '#/subjects/\d+/status$#', ['reason' => 'Rozpoczęcie udziału w badaniu'])->assertSessionHasNoErrors();
-        $this->submitForm($this->investigator, $participant, '#/subjects/\d+/status$#', ['reason' => 'Zakończenie udziału w badaniu'])->assertSessionHasNoErrors();
-
-        return [$study, $participant];
-    }
-
-    private function subject(string $page): Subject
-    {
-        return Subject::query()->findOrFail((int) basename($page));
-    }
-
-    private function setVisit(string $page, string $code, string $status, string $reason): void
-    {
-        $visit = SubjectVisit::query()->where('subject_id', (int) basename($page))->where('code', $code)->sole();
-        $this->submitForm($this->investigator, $page, "#/visits/{$visit->id}/status$#", ['target_status' => $status, 'reason' => $reason])->assertSessionHasNoErrors();
-    }
-
-    private function enrol(Study $study): string
-    {
-        $this->travel(5)->minutes();
-        $page = $this->register($study);
-        $this->submitForm($this->investigator, $page, '#/consents$#')->assertSessionHasNoErrors();
-        $this->submitForm($this->investigator, $page, '#/eligibility-assessments$#', ['attestation' => 'Kryteria sprawdzono w dokumentacji'])->assertSessionHasNoErrors();
-        $this->submitForm($this->investigator, $page, '#/enroll$#')->assertSessionHasNoErrors();
-
-        return $page;
-    }
-
-    private function form(string $page, string $visitCode): CrfFormInstance
-    {
-        return CrfFormInstance::query()->whereHas('visit', fn ($query) => $query
-            ->where('code', $visitCode)->where('subject_id', (int) basename($page)))->sole();
-    }
-
-    private function lockForm(string $page, CrfFormInstance $form): void
-    {
-        $values = ['fields[0][value]' => 'tak', ...(count($form->form->schema_definition['fields']) > 1 ? ['fields[1][value]' => '72'] : [])];
-        $this->submitForm($this->investigator, $page, "#/form-instances/{$form->id}$#", $values)->assertSessionHasNoErrors();
-        $this->submitForm($this->investigator, $page, "#/form-instances/{$form->id}/complete$#")->assertSessionHasNoErrors();
-        $this->signAndLock($page, $form);
-    }
-
-    private function signAndLock(string $page, CrfFormInstance $form): void
-    {
-        $this->submitForm($this->investigator, $page, "#/form-instances/{$form->id}/sign$#", ['password' => 'secret-pass'])->assertSessionHasNoErrors();
-        $this->submitForm($this->manager, $page, "#/form-instances/{$form->id}/sign$#", ['password' => 'secret-pass'])->assertSessionHasNoErrors();
-        $this->submitForm($this->manager, $page, "#/form-instances/{$form->id}/lock$#", ['reason' => 'Dane sprawdzone i kompletne'])->assertSessionHasNoErrors();
-        $this->assertSame(FormStatus::Locked, $form->fresh()->status);
     }
 }

@@ -8,6 +8,7 @@
     <div class="grid grid-cols-2 gap-3 text-center"><div class="card px-6 py-3"><div class="text-2xl font-semibold text-ink">{{ $study->sites_count }}</div><div class="text-xs text-slate-500">ośrodki</div></div><div class="card px-6 py-3"><div class="text-2xl font-semibold text-ink">{{ $study->subjects_count }}</div><div class="text-xs text-slate-500">uczestnicy</div></div></div>
 </div>
 
+@php($configurationOpen = ! $study->status->locksConfiguration())
 @if($canManageForms)<div class="mt-6"><a class="ds-btn" href="{{ route('clinical-extensions.study-builds.console', $study) }}">Wersje konfiguracji badania →</a></div>@endif
 <nav class="mt-3 flex flex-wrap gap-3" aria-label="Przygotowanie i nadzór badania">
     <a class="ds-btn" href="{{ route('regulated.workbench', $study) }}">Konfiguracja funkcji regulowanych →</a>
@@ -76,7 +77,7 @@
     <div class="mt-5 grid gap-4 xl:grid-cols-2">
         @if($canManageStudy && in_array($study->status->value, ['recruiting','active']))<form class="grid gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-[1fr_1fr_auto]" method="post" action="{{ route('studies.suspend', $study) }}">@csrf<div><label for="study-control-14">Powód wstrzymania</label><input id="study-control-14" name="reason" minlength="10" required></div><div><label for="study-control-15">Hasło</label><input id="study-control-15" type="password" name="password" required></div><button class="btn-secondary self-end" type="submit">Wstrzymaj</button></form>@endif
         @if($canManageStudy && $study->status->value === 'suspended')<form class="grid gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-[1fr_1fr_auto]" method="post" action="{{ route('studies.resume', $study) }}">@csrf<div><label for="study-control-16">Powód wznowienia</label><input id="study-control-16" name="reason" minlength="10" required></div><div><label for="study-control-17">Hasło</label><input id="study-control-17" type="password" name="password" required></div><button class="btn-primary self-end" type="submit">Wznów</button></form>@endif
-        @if($canLockStudy || $canManageStudy)<div class="rounded-xl border border-slate-200 p-4"><div class="font-semibold text-ink">Zakończenie badania</div><p class="mt-1 text-sm text-slate-600">@if($study->unlockRequests->contains('status', 'pending'))Wniosek o odblokowanie bazy czeka na decyzję drugiej osoby.@else Na osobnej stronie zobaczysz, co jeszcze wstrzymuje zamknięcie. Tam też zablokujesz bazę i zamkniesz badanie.@endif</p><a class="btn-primary mt-3" href="{{ route('studies.closeout', $study) }}">Przejdź do zamknięcia badania</a></div>@endif
+        @if($canLockStudy || $canManageStudy)<div class="rounded-xl border border-slate-200 p-4"><div class="font-semibold text-ink">Zakończenie badania</div><p class="mt-1 text-sm text-slate-600">@if($study->unlockRequests->contains('status', 'pending'))Wniosek o odblokowanie bazy czeka na decyzję drugiej osoby.@elseif($study->status === \App\Enums\StudyStatus::Archived)Badanie jest zarchiwizowane. Na osobnej stronie znajdziesz podsumowanie zamknięcia i kopię w archiwum.@elseif($study->status === \App\Enums\StudyStatus::Closed)Badanie jest zamknięte. Na osobnej stronie znajdziesz podsumowanie i przejście do archiwizacji.@else Na osobnej stronie zobaczysz, co jeszcze wstrzymuje zamknięcie. Tam też zablokujesz bazę i zamkniesz badanie.@endif</p><a class="btn-primary mt-3" href="{{ route('studies.closeout', $study) }}">{{ in_array($study->status->value, ['closed', 'archived'], true) ? 'Zobacz zamknięcie badania' : 'Przejdź do zamknięcia badania' }}</a></div>@endif
     </div>
 </section>
 @endif
@@ -85,14 +86,14 @@
     <section class="card overflow-hidden"><div class="card-body flex items-center justify-between"><div><h2 class="section-title">Ośrodki</h2><p class="mt-1 text-sm text-slate-500">Zakres operacyjny i krajowy badania.</p></div></div><div class="overflow-x-auto"><table><thead><tr><th scope="col">Kod</th><th scope="col">Ośrodek</th><th scope="col">Kraj</th><th scope="col">Status</th></tr></thead><tbody>
         @forelse($study->sites as $site)<tr><td class="font-semibold">{{ $site->code }}</td><td>{{ $site->name }}<div class="text-xs text-slate-500">{{ $site->timezone }}</div></td><td>{{ $site->country_code }}</td><td><span class="{{ $site->status->value === 'active' ? 'badge-green' : 'badge-slate' }}">{{ \App\Support\ClinicalLabels::status($site->status) }}</span></td></tr>@empty<tr><td colspan="4" class="py-8 text-center text-slate-500">Brak ośrodków.</td></tr>@endforelse
     </tbody></table></div></section>
-    @if($canManageStudy)
+    @if($canManageStudy && $configurationOpen)
     <section class="card card-body" id="osrodki"><h2 class="section-title">Dodaj ośrodek</h2><form class="mt-5 grid-form" method="post" action="{{ route('studies.sites.store', $study) }}">@csrf
         <div><label for="study-control-24">Kod ośrodka</label><input id="study-control-24" name="code" value="{{ $oldFor('timezone', 'code') }}" required placeholder="PL01"></div><div><label for="study-control-25">Kraj ISO</label><input id="study-control-25" name="country_code" value="{{ $oldFor('timezone', 'country_code', 'PL') }}" maxlength="2" required></div><div class="md:col-span-2"><label for="study-control-26">Nazwa ośrodka</label><input id="study-control-26" name="name" value="{{ $oldFor('timezone', 'name') }}" required></div><div class="md:col-span-2"><label for="study-control-27">Strefa czasowa</label><input id="study-control-27" name="timezone" value="{{ $oldFor('timezone', 'timezone', 'Europe/Warsaw') }}" required></div><button class="btn-primary md:col-span-2" type="submit">Dodaj ośrodek</button>
     </form></section>
     @endif
 </div>
 
-@if($canManageStudy && $study->sites->contains(fn($site) => $site->status->value === 'startup'))
+@if($canManageStudy && $configurationOpen && $study->sites->contains(fn($site) => $site->status->value === 'startup'))
 <section class="mt-6 card card-body" id="aktywacja">
     <h2 class="section-title">Aktywacja ośrodków</h2><p class="mt-1 text-sm text-slate-500">Główny badacz musi mieć aktywną rolę badacza w danym ośrodku oraz aktualne szkolenie.</p>
     <div class="mt-5 grid gap-5 xl:grid-cols-2">
@@ -161,13 +162,13 @@
         <button class="btn-primary w-full" type="submit">Zarejestruj uczestnika</button>
     </form></section>
     @elseif($canManageSubjects)
-    <section class="card card-body"><h2 class="section-title">Rejestracja uczestników</h2><p class="mt-3 text-sm text-slate-600">Rejestracja będzie dostępna, gdy badanie zostanie uruchomione, a ośrodek aktywowany.</p></section>
+    <section class="card card-body"><h2 class="section-title">Rejestracja uczestników</h2><p class="mt-3 text-sm text-slate-600">{{ $configurationOpen ? 'Rejestracja jest dostępna, gdy badanie jest w toku, a ośrodek jest aktywny.' : 'Baza badania jest zablokowana albo badanie zakończono. Nie można dodać uczestników.' }}</p></section>
     @endif
 </div>
 
-<div class="mt-6 grid gap-6 {{ $canManageForms ? 'xl:grid-cols-[1.2fr_1fr]' : '' }}">
+<div class="mt-6 grid gap-6 {{ $canManageForms && $configurationOpen ? 'xl:grid-cols-[1.2fr_1fr]' : '' }}">
     <section class="card overflow-hidden"><div class="card-body"><h2 class="section-title">Wersje formularzy CRF</h2><p class="mt-1 text-sm text-slate-500">Opublikowana definicja jest niezmienna i identyfikowana skrótem SHA-256.</p></div><div class="overflow-x-auto"><table><thead><tr><th scope="col">Formularz</th><th scope="col">Wersja</th><th scope="col">Status</th><th scope="col">Integralność</th><th scope="col"><span class="sr-only">Działania</span></th></tr></thead><tbody>
-        @forelse($study->forms as $form)<tr><td><span class="font-semibold">{{ $form->code }}</span><div class="text-xs text-slate-500">{{ $form->name }}</div></td><td>{{ $form->version }}</td><td><span class="{{ $form->status === 'published' ? 'badge-green' : 'badge-amber' }}">{{ \App\Support\ClinicalLabels::status($form->status) }}</span></td><td class="font-mono text-[10px] text-slate-500">{{ substr($form->schema_sha256, 0, 12) }}…</td><td>@if($canManageForms && $form->status === 'draft')<form method="post" action="{{ route('forms.publish', $form) }}">@csrf<button class="btn-secondary" type="submit">Opublikuj</button></form>@endif</td></tr>
+        @forelse($study->forms as $form)<tr><td><span class="font-semibold">{{ $form->code }}</span><div class="text-xs text-slate-500">{{ $form->name }}</div></td><td>{{ $form->version }}</td><td><span class="{{ $form->status === 'published' ? 'badge-green' : 'badge-amber' }}">{{ \App\Support\ClinicalLabels::status($form->status) }}</span></td><td class="font-mono text-[10px] text-slate-500">{{ substr($form->schema_sha256, 0, 12) }}…</td><td>@if($canManageForms && $configurationOpen && $form->status === 'draft')<form method="post" action="{{ route('forms.publish', $form) }}">@csrf<button class="btn-secondary" type="submit">Opublikuj</button></form>@endif</td></tr>
         <tr><td colspan="5">
             <details class="ds-collapse ds-collapse-arrow border border-base-300 bg-base-100">
                 <summary class="ds-collapse-title text-sm font-semibold">Przejrzyj definicję {{ $form->code }} v{{ $form->version }}</summary>
@@ -180,7 +181,7 @@
             </details>
         </td></tr>@empty<tr><td colspan="5" class="py-8 text-center text-slate-500">Brak definicji eCRF.</td></tr>@endforelse
     </tbody></table></div></section>
-    @if($canManageForms)
+    @if($canManageForms && $configurationOpen)
     @php($restoreCrfDraft = is_string(old('schema_definition')) && in_array(old('_crf_draft_study_id'), [$study->id, (string) $study->id], true))
     <section class="card card-body" id="formularze"><h2 class="section-title">Nowa wersja CRF</h2><p class="mt-1 text-sm text-slate-500">Wersję tworzy jedna osoba, publikuje niezależna druga osoba.</p><form class="mt-5 space-y-4" method="post" action="{{ route('studies.forms.store', $study) }}">@csrf
         <div class="grid-form"><div><label for="study-control-41">Kod formularza CRF</label><input id="study-control-41" name="code" value="{{ $restoreCrfDraft && is_string(old('code')) ? old('code') : '' }}" placeholder="BASELINE" required></div><div><label for="study-control-42">Wersja formularza CRF</label><input id="study-control-42" type="number" name="version" value="{{ $restoreCrfDraft && (is_string(old('version')) || is_int(old('version'))) ? old('version') : 1 }}" min="1" required></div></div><div><label for="study-control-43">Nazwa formularza CRF</label><input id="study-control-43" name="name" value="{{ $restoreCrfDraft && is_string(old('name')) ? old('name') : '' }}" placeholder="Wizyta bazowa" required></div>
@@ -196,7 +197,7 @@
     @endif
 </div>
 
-@if($canManageForms)
+@if($canManageForms && $configurationOpen)
 <section class="mt-6 card card-body">
     <div class="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
         <div class="max-w-3xl">

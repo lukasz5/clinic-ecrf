@@ -38,6 +38,7 @@ final class ClinicalLabels
         'invalidated' => 'Do ponownej weryfikacji',
         'queued' => 'W kolejce',
         'processing' => 'W przygotowaniu',
+        'running' => 'W przygotowaniu',
         'failed' => 'Niepowodzenie',
         'received' => 'Odebrana',
         'quarantined' => 'Kwarantanna',
@@ -77,6 +78,14 @@ final class ClinicalLabels
         'declined' => 'Odmowa',
     ];
 
+    public const RECORD_CLASSES = [
+        'clinical_data_archive' => 'Dane kliniczne i archiwum',
+        'audit_evidence' => 'Historia zmian i operacji',
+        'essential_documents' => 'Dokumenty istotne',
+        'integration_evidence' => 'Dowody działania integracji',
+        'safety_records' => 'Dane dotyczące bezpieczeństwa',
+    ];
+
     private const ROLES = [
         'platform_admin' => 'Administrator platformy',
         'tenant_admin' => 'Administrator organizacji',
@@ -111,6 +120,20 @@ final class ClinicalLabels
     }
 
     /** Why a form scheduled for a participant was never filled in. */
+    public static function exportType(string $type): string
+    {
+        return [
+            'study_export' => 'Eksport całego badania',
+            'subject_certified_copy' => 'Poświadczona kopia uczestnika',
+            'privacy_rights_export' => 'Kopia danych na wniosek uczestnika',
+        ][$type] ?? self::fallback($type);
+    }
+
+    public static function recordClass(string $class): string
+    {
+        return self::RECORD_CLASSES[$class] ?? self::fallback($class);
+    }
+
     public static function formAbsence(string $status): string
     {
         return $status === 'missed' ? 'Pominięty' : 'Nie dotyczy';

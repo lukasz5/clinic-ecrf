@@ -7,6 +7,7 @@ use App\Models\Study;
 use App\Models\StudySite;
 use App\Services\Audit\AuditTrailService;
 use App\Services\Clinical\ClinicalAccessService;
+use App\Services\Clinical\StudyConfigurationGate;
 use App\Support\ClinicTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -72,7 +73,7 @@ class ConsentDocumentController extends Controller
         return back()->with('status', 'Wersja dokumentu zgody została zarejestrowana.');
     }
 
-    public function approve(Request $request, ConsentDocument $document, ClinicalAccessService $access, AuditTrailService $audit): RedirectResponse
+    public function approve(Request $request, ConsentDocument $document, ClinicalAccessService $access, AuditTrailService $audit, StudyConfigurationGate $configuration): RedirectResponse
     {
         $document->loadMissing('study.tenant');
         $access->assertStudy($request->user(), $document->study, 'form.manage');
@@ -80,7 +81,8 @@ class ConsentDocumentController extends Controller
             throw ValidationException::withMessages(['approval' => 'Dokument zgody zatwierdza niezależna druga osoba.']);
         }
 
-        DB::transaction(function () use ($request, $document, $audit): void {
+        DB::transaction(function () use ($request, $document, $audit, $configuration): void {
+            $configuration->assertOpen($document->study);
             $locked = ConsentDocument::query()->whereKey($document->id)->lockForUpdate()->firstOrFail();
             abort_unless($locked->status === 'draft' && $locked->approved_at === null, 422, 'Dokument nie oczekuje na zatwierdzenie.');
             $effectiveFrom = $locked->effective_from ?? now();

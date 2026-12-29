@@ -30,6 +30,8 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/studies/{study}/archive-checkpoints', [RetentionController::class, 'stageArchive'])->name('studies.archive-checkpoints.store');
     Route::post('/archive-checkpoints/{checkpoint}/worm-evidence', [RetentionController::class, 'recordWormEvidence'])
         ->middleware('throttle:clinical-signature')->name('archive-checkpoints.worm-evidence');
+    Route::post('/archive-checkpoints/{checkpoint}/receipt-document', [RetentionController::class, 'receiptDocument'])
+        ->name('archive-checkpoints.receipt-document');
     Route::post('/studies/{study}/archive-requests', [StudyArchiveController::class, 'prepare'])
         ->middleware('throttle:clinical-signature')->name('studies.archive-requests.store');
     Route::post('/study-archive-requests/{archiveRequest}/approve', [StudyArchiveController::class, 'approve'])

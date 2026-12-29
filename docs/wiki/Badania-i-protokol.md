@@ -35,7 +35,7 @@ Nowe badanie rozpoczyna pracę jako wersja robocza. Zespół może przygotować 
 
 Każda zmiana statusu powinna odpowiadać decyzji opisanej w planie prowadzenia badania.
 
-Status jest kontrolą, nie etykietą informacyjną. Na przykład wstrzymanie blokuje nowe zbieranie danych, a zamknięcie pozostawia badanie w trybie tylko do odczytu. Zmiany statusu zapisują użytkownika, czas, powód i stan przed oraz po operacji.
+Status jest kontrolą, nie etykietą informacyjną. Na przykład wstrzymanie blokuje nowe zbieranie danych, a zamknięcie pozostawia badanie w trybie tylko do odczytu. Od zablokowania bazy nie można też dodawać ośrodków ani zmieniać formularzy, dokumentów zgody i protokołu. Zmiany statusu zapisują użytkownika, czas, powód i stan przed oraz po operacji.
 
 ## Przygotuj konfigurację protokołu
 
@@ -130,7 +130,7 @@ Jeżeli korekta jest konieczna, uprawniona osoba składa wniosek o odblokowanie,
 
 Przed zamknięciem potwierdź przekazanie wymaganych kopii i ustawienie retencji. Wpisz powód i hasło, a następnie wybierz `Zamknij badanie`. Zamknięcia nie można cofnąć.
 
-**Rezultat:** zamknięte badanie jest dostępne do kontrolowanego odczytu, audytu i procesów archiwalnych. Zamknięcie nie usuwa danych ani historii. Teraz utwórz eksport całego badania i przejdź do [archiwizacji](Retencja-legal-hold-i-archiwizacja).
+**Rezultat:** zamknięte badanie jest dostępne do kontrolowanego odczytu, audytu i procesów archiwalnych. Zamknięcie nie usuwa danych ani historii. Teraz wybierz `Przejdź do archiwizacji`. Następny ekran prowadzi przez eksport, zapis w archiwum i zatwierdzenie, a opisuje je strona [Retencja, legal hold i archiwizacja](Retencja-legal-hold-i-archiwizacja).
 
 ## Najczęstsze blokady ochronne
 

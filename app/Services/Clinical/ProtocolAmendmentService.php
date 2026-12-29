@@ -27,6 +27,7 @@ class ProtocolAmendmentService
         private readonly AuditTrailService $audit,
         private readonly ActiveStudyBuildGate $studyBuilds,
         private readonly StudyBuildReleaseService $buildReleases,
+        private readonly StudyConfigurationGate $configuration,
     ) {}
 
     public function create(Study $study, array $data, User $actor, Request $request): ProtocolAmendment
@@ -123,6 +124,7 @@ class ProtocolAmendmentService
             $locked = ProtocolAmendment::query()->whereKey($amendment->id)->lockForUpdate()->firstOrFail();
             $locked->loadMissing('consentDocument', 'targetStudyBuildRelease');
             $study = Study::query()->whereKey($locked->study_id)->lockForUpdate()->firstOrFail();
+            $this->configuration->assertOpen($study);
             $study->loadMissing('tenant');
             $locked->setRelation('study', $study);
             $expectedTarget = self::TRANSITIONS[$locked->status] ?? null;

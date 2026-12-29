@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -71,6 +72,42 @@ class ArchiveCheckpoint extends Model
             }
         });
         static::deleting(fn (): never => throw new LogicException('Archive checkpoints cannot be deleted.'));
+    }
+
+    /**
+     * The document signed by whoever keeps the archive. It is verified when the
+     * confirmation is saved and once more when the study is archived.
+     *
+     * @return array<string, string>
+     */
+    public function receiptPayload(
+        string $provider,
+        string $receiptId,
+        string $versionId,
+        string $lockMode,
+        CarbonInterface $retentionUntil,
+    ): array {
+        return [
+            'archive_checkpoint_uuid' => $this->uuid,
+            'artifact_sha256' => $this->artifact_sha256,
+            'manifest_sha256' => $this->manifest_sha256,
+            'object_key_sha256' => hash('sha256', $this->object_key),
+            'provider_id' => $provider,
+            'provider_receipt_id' => $receiptId,
+            'object_version_id' => $versionId,
+            'object_lock_mode' => $lockMode,
+            'retention_until' => $retentionUntil->toImmutable()->utc()->toIso8601String(),
+        ];
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function verifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by');
     }
 
     public function tenant(): BelongsTo

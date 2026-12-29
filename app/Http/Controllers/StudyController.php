@@ -121,6 +121,7 @@ class StudyController extends Controller
             'canManageSubjects' => $canManageSubjects,
             'consentLanguages' => $study->sites->flatMap(fn (StudySite $site) => $study->consentLanguages($site))->unique()->values(),
             'registrationSites' => $study->released_at !== null && $canManageSubjects
+                && in_array($study->status, [StudyStatus::Recruiting, StudyStatus::Active], true)
                 ? $access->sitesAllowing($request->user(), $study, 'subject.manage', $study->sites->filter(
                     fn (StudySite $site): bool => $site->status === SiteStatus::Active && $site->activated_at !== null,
                 ))

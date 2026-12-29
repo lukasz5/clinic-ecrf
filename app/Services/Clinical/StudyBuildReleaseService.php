@@ -24,7 +24,10 @@ use Illuminate\Validation\ValidationException;
 
 class StudyBuildReleaseService
 {
-    public function __construct(private readonly AuditTrailService $audit) {}
+    public function __construct(
+        private readonly AuditTrailService $audit,
+        private readonly StudyConfigurationGate $configuration,
+    ) {}
 
     public function generate(
         Study $study,
@@ -34,6 +37,7 @@ class StudyBuildReleaseService
     ): StudyBuildRelease {
         return DB::transaction(function () use ($study, $actor, $request, $amendment): StudyBuildRelease {
             $study = Study::query()->whereKey($study->id)->lockForUpdate()->firstOrFail();
+            $this->configuration->assertOpen($study);
             if (! RegulatedTrustPolicy::actorCanManageStudy($actor->id, $study->id)) {
                 throw ValidationException::withMessages(['approval' => 'Przygotowanie konfiguracji wymaga aktualnie przeszkolonego administratora badania.']);
             }
@@ -119,6 +123,7 @@ class StudyBuildReleaseService
         }
 
         return DB::transaction(function () use ($release, $actor, $request): StudyBuildRelease {
+            $this->configuration->assertOpen($release->study);
             $releases = StudyBuildRelease::query()
                 ->where('study_id', $release->study_id)
                 ->lockForUpdate()
