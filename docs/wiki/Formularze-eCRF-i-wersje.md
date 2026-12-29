@@ -13,7 +13,7 @@ Przygotuj specyfikację przed wejściem do aplikacji:
 - jednostkę, dopuszczalny zakres oraz listę wartości;
 - zasady wartości brakującej i dat częściowych;
 - reguły pojedynczego pola i bezpieczne reguły między polami;
-- dla `clinic-crf.v3`: definicje grup powtarzalnych i obliczeń serwerowych. Wersja 0.5.2 przyjmuje takie definicje, ale nie ma ekranu do wpisywania wierszy grupy;
+- dla `clinic-crf.v3`: definicje grup powtarzalnych i obliczeń serwerowych. Wersja 0.6.0 przyjmuje takie definicje, ale nie ma ekranu do wpisywania wierszy grupy;
 - przypadki testowe prawidłowe, graniczne i odrzucane.
 
 ## Utwórz wersję roboczą
@@ -70,7 +70,7 @@ Zatwierdzenie metadanych powinno być niezależne od osoby przygotowującej wers
 2. Sprawdź wszystkie pola, jednostki, wartości brakujące i słowniki.
 3. Uruchom przypadki testowe w eCRF Studio Reader, w tym wartości graniczne i niepoprawne. Clinic eCRF nie ma osobnego ekranu do testowania reguł.
 4. Dla reguł między polami przetestuj oba wyniki warunku.
-5. Jeżeli definicja zawiera grupy powtarzalne, ustal przed publikacją, jak zespół wprowadzi wiersze. Program nie ma do tego ekranu w wersji 0.5.2.
+5. Jeżeli definicja zawiera grupy powtarzalne, ustal przed publikacją, jak zespół wprowadzi wiersze. Program nie ma do tego ekranu w wersji 0.6.0.
 6. Dla pól pochodnych sprawdź wynik obliczenia serwerowego i zaokrąglenie.
 7. Potwierdź zgodność z harmonogramem, eksportem i mapowaniami integracyjnymi.
 8. Druga osoba otwiera `Przejrzyj definicję` i wybiera `Opublikuj`.

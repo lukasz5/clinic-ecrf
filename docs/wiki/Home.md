@@ -1,6 +1,6 @@
 # Clinic eCRF: pełna dokumentacja
 
-Wiki opisuje Clinic eCRF 0.5.2 jako technicznego kandydata dla profili badań A, B, C, D i MIXED. Zawiera instrukcje codziennej pracy, architekturę i utrzymanie oraz mapowanie norm i regulacji na kontrolki systemowe i dowody pozostające po stronie organizacji.
+Wiki opisuje Clinic eCRF 0.6.0 jako technicznego kandydata dla profili badań A, B, C, D i MIXED. Zawiera instrukcje codziennej pracy, architekturę i utrzymanie oraz mapowanie norm i regulacji na kontrolki systemowe i dowody pozostające po stronie organizacji.
 
 > Funkcje aplikacji i testy techniczne nie są równoznaczne z walidacją konkretnego użycia, certyfikacją ISO ani dopuszczeniem badania. Przed pracą z danymi rzeczywistymi sponsor zatwierdza intended use, konfigurację, analizę ryzyka, SOP, kwalifikację środowiska i pakiet CSV/UAT.
 
@@ -30,7 +30,7 @@ Pełny układ materiałów i odpowiedzialności przedstawia [Mapa dokumentacji](
 7. Ośrodek prowadzi zgodę, kwalifikację, wizyty, eCRF i obsługę zdarzeń bezpieczeństwa.
 8. Monitor i Data Management prowadzą SDR, SDV, queries, reconciliation i freeze.
 9. Badacz i menedżer danych podpisują formularze, a zespół tworzy eksport badania.
-10. Sponsor zatwierdza podsumowanie zamknięcia, blokuje bazę, zamyka badanie i tworzy archiwum z dowodem WORM. Podsumowanie nie ma ekranu w wersji 0.5.2, opisuje to [Funkcje bez ekranu](Podrecznik-uzytkownika#funkcje-bez-ekranu).
+10. Jedna osoba przygotowuje podsumowanie zamknięcia, a druga je zatwierdza. Potem sponsor blokuje bazę, zamyka badanie i tworzy archiwum z dowodem WORM.
 
 Szczegóły użytkowe prowadzi [Podręcznik użytkownika](Podrecznik-uzytkownika), a zależności profili opisuje [Profile badań A, B, C i D](Profile-badan-A-B-C-D).
 

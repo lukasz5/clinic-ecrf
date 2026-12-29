@@ -54,7 +54,13 @@ Sprawdź status ukończenia, otwarte query, wymagane podpisy, SDV i SDR oraz akt
 
 ## Nie mogę zablokować bazy
 
-Program wymaga, aby każdy uczestnik miał status `Ukończony`, `Wycofany` albo `Niezakwalifikowany`, a każdy formularz status `Zablokowany`. Potrzebne jest też podsumowanie zamknięcia zatwierdzone przez drugą osobę. W wersji 0.5.2 nie ma ekranu do jego przygotowania, dlatego skontaktuj się z administratorem środowiska.
+Otwórz ekran `Zamknięcie badania` z karty badania. Lista `Co wstrzymuje zamknięcie` pokazuje każdą przeszkodę i podpowiada, co zrobić. Gdy lista jest pusta, jedna osoba przygotowuje podsumowanie, a druga je zatwierdza. Dopiero wtedy pojawia się przycisk `Zablokuj bazę`.
+
+Podsumowanie z oznaczeniem `Nieaktualne` nie wystarczy. Po jego przygotowaniu coś się zmieniło, więc trzeba przygotować i zatwierdzić nowe.
+
+## Uczestnik nie przyszedł na wizytę albo wycofał zgodę, a formularze są puste
+
+Puste formularze nie wstrzymują zamknięcia, jeżeli mają podany powód. Oznacz wizytę jako `Pominięta` albo `Niewykonana` i wpisz powód. Pojedynczy formularz oznaczysz przyciskiem `Ten formularz nie będzie wypełniony`. Postępowanie po wycofaniu zgody opisuje strona [Uczestnicy i zgody](Uczestnicy-i-zgody).
 
 ## Potrzebuję poprawić zablokowany formularz
 
@@ -88,7 +94,7 @@ Dozwolone przejścia zależą od bieżącego statusu. Dla pominięcia lub niewyk
 
 ### Nie mogę dodać wiersza grupy powtarzalnej
 
-Wersja 0.5.2 nie ma ekranu do wpisywania wierszy grupy powtarzalnej, mimo że przyjmuje definicje `clinic-crf.v3` z takimi grupami. Rozwiązania zastępcze opisuje [Wizyty i wprowadzanie danych](Wizyty-i-wprowadzanie-danych).
+Wersja 0.6.0 nie ma ekranu do wpisywania wierszy grupy powtarzalnej, mimo że przyjmuje definicje `clinic-crf.v3` z takimi grupami. Rozwiązania zastępcze opisuje [Wizyty i wprowadzanie danych](Wizyty-i-wprowadzanie-danych).
 
 ### Nie mogę utworzyć query
 

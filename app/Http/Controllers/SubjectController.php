@@ -76,7 +76,7 @@ class SubjectController extends Controller
             'study.consentDocuments' => fn ($query) => $query->where('status', 'approved')->orderByDesc('effective_from'),
             'site', 'consents' => fn ($query) => $query->latest('decision_at'),
             'eligibilityAssessments' => fn ($query) => $query->latest('assessed_at'),
-            'visits.formInstances.form', 'visits.formInstances.queries',
+            'visits.formInstances.form', 'visits.formInstances.queries', 'visits.formInstances.expectation',
             'visits.formInstances.signatures.invalidation',
             'visits.formInstances.reviews.reviewer',
             'visits.formInstances.unlockRequests.requester',
@@ -93,7 +93,7 @@ class SubjectController extends Controller
             )->values(),
             'nextStep' => $guide->nextStep($subject),
             'formHints' => $subject->visits->flatMap->formInstances
-                ->mapWithKeys(fn (CrfFormInstance $instance): array => [$instance->id => $guide->formHint($instance)])->all(),
+                ->mapWithKeys(fn (CrfFormInstance $instance): array => [$instance->id => $guide->formHint($instance, $subject->status === SubjectStatus::Withdrawn)])->all(),
             'canEnrollSubject' => $allows('subject.enroll'),
             'canManageConsent' => $allows('consent.manage'),
             'canManageQueries' => $allows('query.manage'),

@@ -95,7 +95,7 @@ Przed database lock potwierdź:
 - gotowość eksportu i archiwum,
 - zatwierdzenie podsumowania zamknięcia przez drugą osobę.
 
-Podsumowanie zamknięcia nie ma ekranu w wersji 0.5.2, a bez niego program odmawia blokady. Szczegóły: [Badania i protokół](Badania-i-protokol).
+Podsumowanie i blokadę obsługuje ekran `Zamknięcie badania`. Pokazuje też, co jeszcze wstrzymuje zamknięcie. Szczegóły: [Badania i protokół](Badania-i-protokol).
 
 ## Odmowy fail-closed
 

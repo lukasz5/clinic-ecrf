@@ -18,6 +18,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/visit-expectations/{expectation}/status', [VisitExpectationController::class, 'transition'])
         ->name('profile-a.visit-expectations.transition');
 
+    Route::get('/studies/{study}/closeout', [StudyCloseoutController::class, 'show'])->name('studies.closeout');
     Route::post('/studies/{study}/closeout-snapshots', [StudyCloseoutController::class, 'prepare'])
         ->middleware('throttle:clinical-signature')->name('profile-a.closeout.prepare');
     Route::post('/closeout-snapshots/{snapshot}/approve', [StudyCloseoutController::class, 'approve'])

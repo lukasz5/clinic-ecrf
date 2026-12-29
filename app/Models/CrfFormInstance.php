@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\FormStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -95,6 +96,53 @@ class CrfFormInstance extends Model
     public function softFreezes(): HasMany
     {
         return $this->hasMany(SoftFreeze::class);
+    }
+
+    /**
+     * Forms created with the visit schedule that were never filled in, with a
+     * recorded reason: the visit was missed or not done, or the form does not
+     * apply. They hold no data, so there is nothing to sign or lock.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeDocumentedAsAbsent(Builder $query): void
+    {
+        $query->where('crf_form_instances.status', FormStatus::NotStarted->value)
+            ->where('crf_form_instances.revision', 0)
+            ->whereHas('expectation', fn (Builder $expectation): Builder => $expectation
+                ->whereIn('status', CrfFormExpectation::ABSENCE_STATUSES)
+                ->whereNull('fulfilled_at')
+                ->whereNotNull('reason_text'));
+    }
+
+    /**
+     * Forms that still stand between a participant or a study and its closure.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeAwaitingLock(Builder $query): void
+    {
+        $query->where('crf_form_instances.status', '!=', FormStatus::Locked->value)
+            ->whereNot(fn (Builder $absent) => $absent->documentedAsAbsent());
+    }
+
+    /**
+     * Locked forms whose edit checks stayed open because the participant
+     * withdrew consent before the missing answers could be collected.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeClosedIncomplete(Builder $query): void
+    {
+        $query->where('crf_form_instances.status', FormStatus::Locked->value)
+            ->whereNotNull('crf_form_instances.validation_errors')
+            ->whereRaw("CAST(crf_form_instances.validation_errors AS TEXT) NOT IN ('[]', '{}', 'null')");
+    }
+
+    public function isDocumentedAsAbsent(): bool
+    {
+        return $this->status === FormStatus::NotStarted && $this->revision === 0
+            && $this->expectation !== null && $this->expectation->documentsAbsence();
     }
 
     private static function assertBuildBinding(self $instance): void

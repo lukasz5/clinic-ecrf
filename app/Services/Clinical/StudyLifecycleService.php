@@ -4,6 +4,7 @@ namespace App\Services\Clinical;
 
 use App\Enums\FormStatus;
 use App\Enums\StudyStatus;
+use App\Models\CrfFormInstance;
 use App\Models\Study;
 use App\Models\StudyUnlockRequest;
 use App\Models\User;
@@ -83,12 +84,11 @@ class StudyLifecycleService
             if ($locked->subjects()->whereNotIn('status', ['screen_failed', 'withdrawn', 'completed'])->exists()) {
                 $this->invalid('subjects', 'Przed zablokowaniem bazy każdy uczestnik musi mieć status: ukończony, wycofany albo niezakwalifikowany.');
             }
-            $instanceQuery = DB::table('crf_form_instances')->where('study_id', $locked->id);
-            if (! (clone $instanceQuery)->exists()) {
+            if (! CrfFormInstance::query()->where('study_id', $locked->id)->where('status', FormStatus::Locked)->exists()) {
                 $this->invalid('forms', 'Zablokowanie bazy wymaga co najmniej jednego wypełnionego formularza CRF.');
             }
-            if ((clone $instanceQuery)->where('status', '!=', FormStatus::Locked->value)->exists()) {
-                $this->invalid('forms', 'Przed zablokowaniem bazy wszystkie formularze CRF muszą być zablokowane.');
+            if (CrfFormInstance::query()->where('study_id', $locked->id)->awaitingLock()->exists()) {
+                $this->invalid('forms', 'Przed zablokowaniem bazy zablokuj wszystkie wypełnione formularze CRF, a pozostałe oznacz jako pominięte albo niedotyczące.');
             }
             if (DB::table('data_queries')->join('crf_form_instances', 'crf_form_instances.id', '=', 'data_queries.crf_form_instance_id')
                 ->where('crf_form_instances.study_id', $locked->id)->whereIn('data_queries.status', ['open', 'answered'])->exists()) {

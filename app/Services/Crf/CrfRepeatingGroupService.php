@@ -158,7 +158,7 @@ class CrfRepeatingGroupService
         $locked->loadMissing('form', 'visit.subject.study.tenant');
         $this->softFreezes->assertInstanceWritable($locked);
         $this->studyBuilds->assertInstance($locked);
-        if (! $locked->visit->subject->allowsClinicalDataCollection()) {
+        if (! $locked->visit->subject->allowsClinicalDataCollection() && ! $locked->visit->subject->allowsCorrectionOf($locked)) {
             throw ValidationException::withMessages(['consent' => 'Zmiana grupy wymaga aktywnej zgody i aktywnego uczestnika.']);
         }
         if ($locked->revision !== $expectedInstanceRevision) {

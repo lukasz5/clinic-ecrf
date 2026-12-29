@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\CrfFormExpectation;
 use App\Models\Study;
 use App\Services\Clinical\ClinicalAccessService;
+use App\Services\Clinical\OperationalGate;
 use App\Services\Clinical\VisitExpectationService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class VisitExpectationController extends Controller
@@ -59,24 +61,28 @@ class VisitExpectationController extends Controller
         Request $request,
         CrfFormExpectation $expectation,
         ClinicalAccessService $access,
+        OperationalGate $gate,
         VisitExpectationService $expectations,
-    ): JsonResponse {
+    ): JsonResponse|RedirectResponse {
         $expectation->loadMissing('subject');
         $access->assertSubject($request->user(), $expectation->subject, 'data.capture');
+        $gate->assertRecordClosureAllowed($expectation->subject);
         $validated = $request->validate([
             'status' => ['required', 'in:missed,not_applicable'],
-            'reason_code' => ['required', 'alpha_dash:ascii', 'max:80'],
+            'reason_code' => [$request->expectsJson() ? 'required' : 'nullable', 'alpha_dash:ascii', 'max:80'],
             'reason_text' => ['required', 'string', 'min:3', 'max:2000'],
         ]);
         $updated = $expectations->transition(
             $expectation,
             $validated['status'],
-            $validated['reason_code'],
+            $validated['reason_code'] ?? 'form_'.$validated['status'],
             $validated['reason_text'],
             $request->user(),
             $request,
         );
 
-        return response()->json($updated);
+        return $request->expectsJson()
+            ? response()->json($updated)
+            : back()->with('status', 'Zapisano, dlaczego formularz nie będzie wypełniony.');
     }
 }

@@ -188,6 +188,7 @@
                         <p class="mt-3">Badacz i osoba z zarządzania danymi podpisują formularz osobno, po ponownym wpisaniu hasła. Podpis dotyczy konkretnej wersji danych, a odblokowanie wymaga wniosku i decyzji drugiej osoby.</p>
                         <ul class="ticks">
                             <li>blokada podpisanego formularza oraz wstrzymanie zmian u uczestnika lub w całym badaniu</li>
+                            <li>zamknięcie badania krok po kroku: lista przeszkód, podsumowanie zatwierdzane przez drugą osobę, blokada bazy</li>
                             <li>eksport CSV i CDISC ODM-XML 1.3.2 z historią zmian</li>
                             <li>suma kontrolna paczki i podgląd danych w pliku HTML</li>
                         </ul>
@@ -282,7 +283,7 @@ docker compose exec app php artisan \
             <div class="self-start rounded-xl border border-line bg-copy p-6 sm:p-8">
                 <h3 class="sub-title">Zanim włączysz pierwszego uczestnika</h3>
                 <p class="mt-3">Wersja {{ $version }} to kandydat techniczny. Przed badaniem z udziałem uczestników program wymaga walidacji w Twojej organizacji.</p>
-                <p class="mt-3">Dwa elementy pozostają na razie poza ekranami programu: wypełnianie tabel z powtarzalnymi wierszami oraz podsumowanie zamknięcia badania, którego wymaga blokada całej bazy. Uwzględnij to w planie badania.</p>
+                <p class="mt-3">Jeden element pozostaje na razie poza ekranami programu: wypełnianie tabel z powtarzalnymi wierszami, na przykład listy leków. Uwzględnij to w planie badania.</p>
                 <p class="mt-3">Organizacja prowadząca badanie kwalifikuje środowisko, waliduje konfigurację, szkoli zespół i ocenia ryzyko dla danych osobowych. Zgodność z GCP potwierdza ten proces, a program dostarcza do niego materiał.</p>
                 <p class="mt-3">W repozytorium znajdziesz plan walidacji, macierz wymagań UE i opis testów. W wersji white-label przygotujemy te dokumenty razem z Tobą.</p>
             </div>

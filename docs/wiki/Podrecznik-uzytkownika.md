@@ -56,16 +56,15 @@ Rozpocznij od [Role i uprawnienia](Role-i-uprawnienia), a następnie przejdź do
 | Zbieranie danych | Wizyty, CRF, korekty z powodem | Rewizje danych i historia zmian |
 | Kontrola jakości | Reguły, query, SDV/SDR, podpisy | Dane gotowe do blokady |
 | Zmiana kontrolowana | Poprawka, re-consent, odchylenie | Udokumentowana analiza wpływu i działania |
-| Zamknięcie | Wstrzymanie zmian, blokada formularzy, eksport, blokada bazy | Kontrolowany, sprawdzalny stan końcowy. Blokada bazy wymaga podsumowania, które nie ma ekranu w wersji 0.5.2 |
+| Zamknięcie | Blokada formularzy, podsumowanie zatwierdzone przez drugą osobę, blokada bazy, zamknięcie, eksport | Kontrolowany, sprawdzalny stan końcowy |
 
 ## Funkcje bez ekranu
 
-W wersji 0.5.2 program ma te funkcje po stronie serwera, ale nie ma dla nich formularzy ani przycisków. Zanim uwzględnisz je w planie badania, uzgodnij z administratorem środowiska, kto i w jaki sposób je obsłuży.
+W wersji 0.6.0 program ma te funkcje po stronie serwera, ale nie ma dla nich formularzy ani przycisków. Zanim uwzględnisz je w planie badania, uzgodnij z administratorem środowiska, kto i w jaki sposób je obsłuży.
 
 | Funkcja | Co działa na ekranach | Czego brakuje |
 | --- | --- | --- |
 | Grupy powtarzalne `clinic-crf.v3` | Zapis i publikacja definicji | Dodawanie i korekta wierszy w formularzu uczestnika |
-| Podsumowanie zamknięcia badania | Przycisk `Zablokuj bazę` i jego kontrole | Przygotowanie i zatwierdzenie podsumowania. Bez niego program odmawia blokady bazy, a dalsze etapy, czyli zamknięcie i archiwizacja badania, od niej zależą |
 | Query | Pytanie, odpowiedź, rozstrzygnięcie, zamknięcie, ponowne otwarcie | Priorytet, termin, osoba odpowiedzialna i eskalacja |
 | PV, E2B(R3), produkt badany, wyroby i IVD | Wybór profilu, dodatkowe uprawnienia, listy tylko do odczytu | Zakładanie i prowadzenie spraw, wydania, odślepienie, rejestracja wyrobów i próbek |
 | Dowody eConsent i ePRO | Decyzje o zgodzie zapisywane przez ośrodek | Przegląd dowodów przesłanych z zewnętrznej aplikacji |

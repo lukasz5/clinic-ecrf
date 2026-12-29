@@ -130,8 +130,9 @@ class CrfFormInstanceController extends Controller
     {
         $instance->loadMissing('visit.subject');
         $access->assertSubject($request->user(), $instance->visit->subject, 'data.capture');
-        $gate->assertCaptureAllowed($instance->visit->subject);
-        $completed = $service->complete($instance, $request->user(), $request);
+        $gate->assertRecordClosureAllowed($instance->visit->subject);
+        $validated = $request->validate(['incomplete_reason' => ['nullable', 'string', 'min:10', 'max:2000']]);
+        $completed = $service->complete($instance, $request->user(), $request, $validated['incomplete_reason'] ?? null);
 
         return $request->expectsJson() ? response()->json($completed) : back()->with('status', 'Formularz został ukończony.');
     }
@@ -146,7 +147,7 @@ class CrfFormInstanceController extends Controller
         ]);
         $ability = $validated['meaning'] === 'investigator_approval' ? 'data.sign' : 'data.lock';
         $access->assertSubject($request->user(), $instance->visit->subject, $ability);
-        $gate->assertCaptureAllowed($instance->visit->subject);
+        $gate->assertRecordClosureAllowed($instance->visit->subject);
         $allowedRoles = $validated['meaning'] === 'investigator_approval'
             ? [StudyRole::Investigator->value]
             : [StudyRole::SponsorAdmin->value, StudyRole::DataManager->value];

@@ -65,7 +65,7 @@ zaszyfrowanego backupu poza klastrem oraz aktualnego, poprawnego dowodu DR. Dla
 privacy operations sprawdza też fail-closed policy enforcement, trwały artifact
 disk, nieplaceholderowy HMAC secret, tolerancję podpisu, wyłącznie HTTPS i jawny
 allowlist hosta oraz bezpieczne granice timeout/retry/lease. Kandydat all-profile
-0.5.2 wymaga ponadto adaptera E2B z sekretem HMAC, nazwanych kluczy Ed25519 oraz
+0.6.0 wymaga ponadto adaptera E2B z sekretem HMAC, nazwanych kluczy Ed25519 oraz
 dedykowanego S3 archive disk z `throw=true`, jawnym regionem/bucketem i inną
 tożsamością storage niż primary. Krytyczny backlog privacy/PV/SUSAR/CTIS lub DLQ
 zamyka readiness zamiast pozostawać wyłącznie wpisem w logu.

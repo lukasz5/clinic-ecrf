@@ -110,6 +110,12 @@ final class ClinicalLabels
         return self::STATUSES[$value] ?? self::fallback($value);
     }
 
+    /** Why a form scheduled for a participant was never filled in. */
+    public static function formAbsence(string $status): string
+    {
+        return $status === 'missed' ? 'Pominięty' : 'Nie dotyczy';
+    }
+
     public static function role(string|BackedEnum|null $role): string
     {
         $value = self::value($role);

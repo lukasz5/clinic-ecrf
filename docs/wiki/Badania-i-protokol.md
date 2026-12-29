@@ -90,32 +90,47 @@ Uprawniona osoba podaje uzasadnienie oraz ponownie wpisuje hasło. Wstrzymanie t
 
 Po zatwierdzonym odblokowaniu bazy badanie pozostaje wstrzymane. Wznowienie jest odrębną operacją i wymaga własnego powodu oraz ponownego uwierzytelnienia.
 
-## Zablokuj bazę
-
-> W wersji 0.5.2 blokady bazy nie da się dokończyć z samych ekranów. Program wymaga aktualnego podsumowania zamknięcia (closeout), które przygotowuje jedna osoba, a zatwierdza druga, i nie ma dla niego formularza. Bez zatwierdzonego podsumowania przycisk `Zablokuj bazę` kończy się odmową. Sposób jego przygotowania ustal z administratorem środowiska przed startem badania.
-
-Blokadę wykonaj po zakończeniu uzgodnień, zamknięciu wymaganych query, przeglądach i podpisach. Badanie musi mieć status `Aktywny` albo `Wstrzymany`, każdy uczestnik status `Ukończony`, `Wycofany` albo `Niezakwalifikowany`, a każdy formularz status `Zablokowany`. Operacja wymaga hasła i uzasadnienia. Odblokowanie rozpoczyna się wnioskiem, a decyzję podejmuje druga uprawniona osoba.
-
-### Checklista operacyjna przed blokadą
-
-1. Otwórz `Kontrola i eksport danych` i rozstrzygnij wymagane zadania.
-2. Zamknij query objęte planem lock.
-3. Potwierdź wymagane SDV/SDR i podpisy dla aktualnych rewizji.
-4. Uzgodnij dane Safety i źródła zewnętrzne.
-5. Rozstrzygnij otwarte odchylenia, re-consent i wnioski o odblokowanie.
-6. Utwórz kontrolowany eksport i sprawdź manifest.
-7. Potwierdź, że podsumowanie zamknięcia jest aktualne i zatwierdzone przez drugą osobę.
-8. W karcie badania wpisz uzasadnienie i hasło, a następnie wybierz `Zablokuj bazę`.
-
-**Rezultat:** badanie ma status `Baza zablokowana`, rośnie numer generacji blokady, a operacje modyfikujące są odrzucane.
-
-Jeżeli korekta jest konieczna, uprawniona osoba składa wniosek, a inna osoba wybiera `Zatwierdź` albo `Odrzuć` z własnym hasłem i uzasadnieniem. Po zatwierdzeniu należy wykonać korektę oraz ponowić kontrole unieważnione przez zmianę.
-
 ## Zamknij badanie
 
-Badanie można zamknąć dopiero po blokadzie bazy, więc ten etap także zależy od zatwierdzonego podsumowania zamknięcia. Przed zamknięciem potwierdź wykonanie eksportu, przekazanie wymaganych kopii, ustawienie retencji i zabezpieczenie archiwum.
+Cały proces prowadzi ekran `Zamknięcie badania`. Otworzysz go z karty badania przyciskiem `Przejdź do zamknięcia badania`. Widzą go administrator sponsora, menedżer danych i administrator organizacji. Na górze ekranu są kolejne kroki, a obok pierwszego niewykonanego widać oznaczenie `Teraz`.
 
-**Rezultat:** zamknięte badanie jest dostępne do kontrolowanego odczytu, audytu i procesów archiwalnych. Zamknięcie nie usuwa danych ani historii.
+Potrzebne są dwie osoby: administrator sponsora lub menedżer danych, obie z zakresem całego badania, aktualnym szkoleniem i aktualnym przeglądem dostępu. Ekran ostrzega, gdy ich brakuje.
+
+### 1. Rozwiąż sprawy, które wstrzymują zamknięcie
+
+Lista `Co wstrzymuje zamknięcie` pokazuje każdą przeszkodę, liczbę pozycji i sposób postępowania. Znika, gdy wszystko jest rozwiązane. Najczęściej chodzi o to, że:
+
+- trwa rekrutacja; zmień etap na `Aktywne badanie`,
+- uczestnik nie ma statusu `Ukończony`, `Wycofany` albo `Niezakwalifikowany`,
+- wypełniony formularz nie jest zablokowany albo nie ma obu podpisów,
+- pusty formularz nie ma podanego powodu,
+- zapytanie do danych, wniosek o odblokowanie albo ponowna zgoda czeka na decyzję,
+- krytyczne odchylenie od protokołu jest otwarte.
+
+Formularz, który nigdy nie będzie wypełniony, nie wymaga podpisu ani blokady, jeżeli ma podany powód. Zasady opisuje strona [Wizyty i wprowadzanie danych](Wizyty-i-wprowadzanie-danych).
+
+Program nie sprawdzi punktów spoza systemu. Przed kolejnym krokiem potwierdź wymagane SDV i SDR, uzgodnienie danych Safety i źródeł zewnętrznych oraz pozostałe punkty własnej listy z SOP.
+
+### 2. Przygotuj i zatwierdź podsumowanie
+
+1. Pierwsza osoba wpisuje uzasadnienie i hasło, a potem wybiera `Przygotuj podsumowanie`. Program zapisuje stan formularzy, podpisów i zgód wraz z sumami kontrolnymi.
+2. Druga osoba sprawdza badanie i sekcję `Wyjaśnione braki w danych`, wpisuje oświadczenie i hasło, a potem wybiera `Zatwierdź podsumowanie`.
+
+Autor nie zatwierdza własnego podsumowania. Jeżeli po jego przygotowaniu zmienią się dane, konfiguracja albo uprawnienia osób, które je podpisały, podsumowanie dostaje oznaczenie `Nieaktualne`. Trzeba wtedy przygotować i zatwierdzić nowe. Poprzednie zostają w historii.
+
+### 3. Zablokuj bazę
+
+Wpisz uzasadnienie i hasło, a następnie wybierz `Zablokuj bazę`. Badanie musi mieć status `Aktywny` albo `Wstrzymany`.
+
+**Rezultat:** badanie ma status `Baza zablokowana`, rośnie numer blokady, a operacje modyfikujące są odrzucane.
+
+Jeżeli korekta jest konieczna, uprawniona osoba składa wniosek o odblokowanie, a inna osoba go zatwierdza albo odrzuca, z własnym hasłem i uzasadnieniem. Po zatwierdzeniu badanie jest wstrzymane. Wznów je, odblokuj właściwy formularz, wprowadź korektę i ponów kontrole. Ponowna blokada wymaga nowego podsumowania.
+
+### 4. Zamknij badanie
+
+Przed zamknięciem potwierdź przekazanie wymaganych kopii i ustawienie retencji. Wpisz powód i hasło, a następnie wybierz `Zamknij badanie`. Zamknięcia nie można cofnąć.
+
+**Rezultat:** zamknięte badanie jest dostępne do kontrolowanego odczytu, audytu i procesów archiwalnych. Zamknięcie nie usuwa danych ani historii. Teraz utwórz eksport całego badania i przejdź do [archiwizacji](Retencja-legal-hold-i-archiwizacja).
 
 ## Najczęstsze blokady ochronne
 
@@ -126,7 +141,7 @@ Badanie można zamknąć dopiero po blokadzie bazy, więc ten etap także zależ
 | Brak aktywnego harmonogramu | Dodaj pozycję harmonogramu z opublikowanym formularzem |
 | Brak przeszkolonego właściciela | Członkostwo całego badania, właściwa rola i aktualne szkolenie |
 | Badanie wstrzymane lub zablokowane | Użyj kontrolowanego wznowienia lub workflow odblokowania |
-| Brak podsumowania zamknięcia przy `Zablokuj bazę` | W wersji 0.5.2 nie ma ekranu do jego przygotowania; skontaktuj się z administratorem środowiska |
+| Nie widać przycisku `Zablokuj bazę` | Na ekranie `Zamknięcie badania` sprawdź listę przeszkód oraz to, czy podsumowanie jest aktualne i zatwierdzone przez drugą osobę |
 | Niezgodny zestaw konfiguracji | Wycofaj zmianę albo opublikuj nowy, integralny zestaw zgodnie z procesem |
 
 Zmiany wersji protokołu opisuje strona [Zmiany protokołu i odchylenia](Zmiany-protokolu-i-odchylenia). Pełna kolejność pracy: [Podręcznik użytkownika](Podrecznik-uzytkownika).

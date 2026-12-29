@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SubjectStatus;
 use App\Models\SubjectVisit;
 use App\Services\Audit\AuditTrailService;
 use App\Services\Clinical\ActiveStudyBuildGate;
@@ -27,7 +28,7 @@ class SubjectVisitLifecycleController extends Controller
     ): RedirectResponse {
         $visit->loadMissing('subject.study.tenant', 'subject.site');
         $access->assertSubject($request->user(), $visit->subject, 'data.capture');
-        $gate->assertCaptureAllowed($visit->subject);
+        $gate->assertRecordClosureAllowed($visit->subject);
         $buildGate->assertVisit($visit);
         $data = $request->validate([
             'target_status' => ['required', 'in:in_progress,completed,missed,not_done'],
@@ -48,9 +49,15 @@ class SubjectVisitLifecycleController extends Controller
             if (in_array($data['target_status'], ['missed', 'not_done'], true) && trim((string) ($data['reason'] ?? '')) === '') {
                 throw ValidationException::withMessages(['reason' => 'Pominięcie wizyty wymaga udokumentowanego powodu.']);
             }
+            if ($data['target_status'] === 'in_progress' && $visit->subject->status === SubjectStatus::Withdrawn
+                && ! $locked->formInstances()->where('revision', '>', 0)->exists()) {
+                throw ValidationException::withMessages([
+                    'target_status' => 'Uczestnik wycofał zgodę, więc nie można rozpocząć nowej wizyty. Oznacz ją jako niewykonaną i podaj powód.',
+                ]);
+            }
             if ($data['target_status'] === 'completed') {
                 $expectations->assertVisitCompletable($locked);
-                $incomplete = $locked->formInstances()->whereIn('status', ['not_started', 'in_progress'])->exists();
+                $incomplete = $locked->formInstances()->awaitingLock()->whereIn('status', ['not_started', 'in_progress'])->exists();
                 if ($incomplete) {
                     throw ValidationException::withMessages(['target_status' => 'Nieukończone formularze blokują zakończenie wizyty.']);
                 }
@@ -69,7 +76,10 @@ class SubjectVisitLifecycleController extends Controller
             $before = $locked->status;
             $locked->update([
                 'status' => $data['target_status'],
-                'actual_date' => $data['actual_date'] ?? $locked->actual_date,
+                // A visit that did not take place has no date of performance.
+                'actual_date' => in_array($data['target_status'], ['missed', 'not_done'], true)
+                    ? null
+                    : ($data['actual_date'] ?? $locked->actual_date),
                 'status_reason' => $data['reason'] ?? null,
                 'started_at' => $data['target_status'] === 'in_progress' ? now() : $locked->started_at,
                 'completed_at' => in_array($data['target_status'], ['completed', 'missed', 'not_done'], true) ? now() : null,

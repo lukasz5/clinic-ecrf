@@ -253,9 +253,9 @@ class VisitExpectationService
     public function assertCompletable(CrfFormInstance $instance): CrfFormExpectation
     {
         $expectation = $this->expectInstance($instance);
-        if (in_array($expectation->status, ['missed', 'not_applicable'], true)) {
+        if ($instance->revision === 0 && $expectation->documentsAbsence()) {
             throw ValidationException::withMessages([
-                'expectation' => 'Formularz oznaczony jako missed/not-applicable nie może zostać ukończony.',
+                'expectation' => 'Ten formularz oznaczono jako pominięty lub niedotyczący, więc nie można go wypełnić. Dane z dodatkowego spotkania zapisz w wizycie poza harmonogramem.',
             ]);
         }
 
@@ -295,7 +295,7 @@ class VisitExpectationService
             ->exists();
         if ($blocking) {
             throw ValidationException::withMessages([
-                'expectations' => 'Wymagane expectations muszą być ukończone albo kontrolowanie oznaczone jako not-applicable.',
+                'expectations' => 'Wizyta ma niewypełnione wymagane formularze. Wypełnij je albo oznacz jako niedotyczące i podaj powód.',
             ]);
         }
     }
@@ -310,6 +310,11 @@ class VisitExpectationService
     ): void {
         if (! in_array($status, ['missed', 'not_applicable'], true)) {
             throw ValidationException::withMessages(['status' => 'Nieprawidłowy terminalny status expectation.']);
+        }
+        if ($visit->formInstances()->where('revision', '>', 0)->exists()) {
+            throw ValidationException::withMessages([
+                'target_status' => 'Wizyta ma już zapisane dane, więc się odbyła. Oznacz osobno formularze, które nie będą wypełnione, i zakończ wizytę.',
+            ]);
         }
         foreach ($visit->formInstances()->get() as $instance) {
             $this->expectInstance($instance, null, $actor, $request);
@@ -342,6 +347,15 @@ class VisitExpectationService
         }
 
         return DB::transaction(function () use ($expectation, $status, $reasonCode, $reasonText, $actor, $request): CrfFormExpectation {
+            if (in_array($status, CrfFormExpectation::ABSENCE_STATUSES, true)) {
+                // Saving a form locks the same row, so data and a recorded absence cannot meet.
+                $filledIn = CrfFormInstance::query()->whereKey($expectation->crf_form_instance_id)->lockForUpdate()->first();
+                if ($filledIn !== null && $filledIn->revision > 0) {
+                    throw ValidationException::withMessages([
+                        'status' => 'Formularz ma już zapisane dane, więc nie można go oznaczyć jako pominięty ani niedotyczący. Dokończ go i podpisz.',
+                    ]);
+                }
+            }
             $locked = CrfFormExpectation::query()->whereKey($expectation->id)->lockForUpdate()->firstOrFail();
             if ($locked->fulfilled_at !== null && $status !== $locked->status) {
                 throw ValidationException::withMessages(['status' => 'Ukończone expectation nie może zmienić statusu.']);

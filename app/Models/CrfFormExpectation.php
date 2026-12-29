@@ -11,6 +11,9 @@ class CrfFormExpectation extends Model
 {
     public const STATUSES = ['expected', 'not_due', 'due', 'overdue', 'missed', 'not_applicable'];
 
+    /** Final states that explain, with a reason, why a form will not be filled in. */
+    public const ABSENCE_STATUSES = ['missed', 'not_applicable'];
+
     protected $fillable = [
         'uuid', 'study_id', 'subject_id', 'subject_visit_id', 'study_build_release_id',
         'crf_form_id', 'crf_form_instance_id', 'expectation_key', 'required', 'status',
@@ -99,6 +102,13 @@ class CrfFormExpectation extends Model
     public function isSatisfied(): bool
     {
         return $this->fulfilled_at !== null || $this->status === 'not_applicable';
+    }
+
+    public function documentsAbsence(): bool
+    {
+        return $this->fulfilled_at === null
+            && in_array($this->status, self::ABSENCE_STATUSES, true)
+            && trim((string) $this->reason_text) !== '';
     }
 
     private static function assertState(self $expectation): void

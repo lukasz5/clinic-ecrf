@@ -27,7 +27,7 @@ Możliwe dalsze statusy obejmują:
 - `Wycofany`,
 - `Ukończony`.
 
-Status `Po randomizacji` istnieje w programie, ale wersja 0.5.2 nie ma ekranu randomizacji.
+Status `Po randomizacji` istnieje w programie, ale wersja 0.6.0 nie ma ekranu randomizacji.
 
 ### Zapisz ocenę kwalifikacji
 
@@ -74,6 +74,18 @@ Aktywna zgoda główna jest warunkiem włączenia uczestnika. Wycofanie zgody ur
 
 System odmówi zapisu dokumentu, który nie był jeszcze zatwierdzony lub nie obowiązywał w chwili decyzji albo nie jest bieżący dla kraju, języka, ośrodka i aktywnego zestawu konfiguracji.
 
+### Dokończ dokumentację po wycofaniu zgody
+
+Po wycofaniu głównej zgody program nie przyjmuje nowych danych ani zmian w danych już zapisanych. Pozwala natomiast dokończyć dokumentację, bez czego nie można zamknąć badania:
+
+1. Wizyty, które się nie odbędą, oznacz jako `Niewykonana` i podaj powód.
+2. Formularze z danymi zebranymi przed wycofaniem zakończ. Jeżeli brakuje wymaganych odpowiedzi, wpisz powód braków. Lista braków zostanie przy formularzu.
+3. Badacz podpisuje te formularze, a menedżer danych je zatwierdza i blokuje.
+
+Zadania ponownej zgody uczestnika, który wycofał zgodę, nie wstrzymują zamknięcia badania.
+
+O tym, czy dane zebrane przed wycofaniem wolno wykorzystać, decydują protokół, informacja dla uczestnika i przepisy, a nie ustawienie w programie.
+
 ## Potwierdź kwalifikację i włączenie
 
 Przed wyborem `Włącz do badania` sprawdź:
@@ -88,7 +100,7 @@ System zapisuje decyzję i osobę wykonującą operację w historii działań.
 
 Wybierz `Włącz do badania` dopiero po rzeczywistym spełnieniu warunków. Przy włączeniu system materializuje zaplanowane wizyty i formularze z aktywnego harmonogramu. Późniejsza publikacja nowej wersji CRF nie zmienia automatycznie utworzonych instancji.
 
-Po włączeniu wybór `Rozpocznij udział` przenosi uczestnika do statusu aktywnego. `Zakończ udział` jest dozwolone dopiero wtedy, gdy wszystkie formularze są zablokowane, a query otwarte lub odpowiedziane zostały rozstrzygnięte.
+Po włączeniu wybór `Rozpocznij udział` przenosi uczestnika do statusu aktywnego. `Zakończ udział` jest dozwolone dopiero wtedy, gdy każdy formularz jest zablokowany albo ma podany powód, dla którego pozostanie pusty, a query otwarte lub odpowiedziane zostały rozstrzygnięte.
 
 ## Ponowna zgoda
 

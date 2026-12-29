@@ -57,6 +57,7 @@ Odnośniki do ekranów specjalistycznych znajdują się u góry karty badania. Z
 | --- | --- |
 | `Wersje konfiguracji badania` | Utworzenie i niezależne zatwierdzenie pakietu konfiguracji |
 | `Konfiguracja funkcji regulowanych` | Wybór profilu badania i dodatkowe uprawnienia |
+| `Zamknięcie badania` | Lista przeszkód, podsumowanie, blokada bazy i zamknięcie badania. Odnośnik pojawia się po uruchomieniu badania |
 | `Zmiany protokołu i nadzór` | Poprawki, ponowne zgody, odchylenia, blokady danych, przegląd uprawnień |
 | `Kontrola i eksport danych` | Lista zadań, wskaźniki i eksporty |
 | `Mapowania i uzgadnianie danych` | Mapowania FHIR i HL7 oraz decyzje o odebranych danych |

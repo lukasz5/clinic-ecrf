@@ -16,6 +16,10 @@ Status wizyty prowadź zgodnie z faktycznym przebiegiem: `Zaplanowana`, `Rozpocz
 4. Dla pominiętej lub niewykonanej podaj powód.
 5. Wybierz `Zmień status`.
 
+`Pominięta` oznacza, że uczestnik nie przyszedł. `Niewykonana` oznacza, że wizytę odwołano albo nie była potrzebna. W obu przypadkach puste formularze tej wizyty dostają podany powód, nie wymagają podpisu i nie wstrzymują zamknięcia badania.
+
+Wizyty z zapisanymi danymi nie można oznaczyć jako pominiętej ani niewykonanej, bo się odbyła. Oznacz wtedy osobno formularze, które pozostaną puste, i zakończ wizytę.
+
 System nie pozwala cofnąć statusu dowolnie. Jeżeli zmiana wynika z błędu, zastosuj proces korekty i odchylenia opisany w SOP, zamiast tworzyć drugi rekord bez wyjaśnienia.
 
 ## Dodaj formularz do wizyty
@@ -40,7 +44,7 @@ Jeżeli formularz został utworzony automatycznie, nie dodawaj duplikatu. Lista 
 
 ## Grupy powtarzalne
 
-Definicja `clinic-crf.v3` może zawierać grupę powtarzalną, na przykład leki, zdarzenia albo pomiary. Wersja 0.5.2 nie ma ekranu do dodawania ani poprawiania wierszy takiej grupy. Obsługuje je wyłącznie strona serwera, która pilnuje limitu wierszy, powodu korekty i historii.
+Definicja `clinic-crf.v3` może zawierać grupę powtarzalną, na przykład leki, zdarzenia albo pomiary. Wersja 0.6.0 nie ma ekranu do dodawania ani poprawiania wierszy takiej grupy. Obsługuje je wyłącznie strona serwera, która pilnuje limitu wierszy, powodu korekty i historii.
 
 Do czasu dodania ekranu zaplanuj stałą liczbę pól w formularzu v2, na przykład trzy zestawy pól na leki towarzyszące, albo osobną wizytę lub formularz dla każdego powtórzenia.
 
@@ -69,6 +73,14 @@ Po uzupełnieniu danych wybierz `Zakończ po sprawdzeniu poprawności`. Wcześni
 Ukończenie przygotowuje formularz do przeglądu, podpisu i blokady.
 
 Program odmówi ukończenia, jeżeli formularz nie przechodzi wymaganych walidacji. Ukończenie nie jest podpisem i nie blokuje danych; są to osobne działania z osobnymi rolami.
+
+## Oznacz formularz, który nie będzie wypełniony
+
+1. Przy pustym formularzu rozwiń `Ten formularz nie będzie wypełniony`.
+2. Wybierz `Nie dotyczy tego uczestnika` albo `Danych nie zebrano`.
+3. Wpisz powód i wybierz `Zapisz powód`.
+
+Decyzji nie można cofnąć. Powód trafia do historii zmian i do sekcji `Wyjaśnione braki w danych` na ekranie `Zamknięcie badania`, gdzie sprawdza go osoba zatwierdzająca podsumowanie. Formularza z zapisanymi danymi nie można tak oznaczyć.
 
 ## Stan po zmianie danych
 

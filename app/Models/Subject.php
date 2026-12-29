@@ -127,6 +127,19 @@ class Subject extends Model
             && ! $this->hasBlockingReconsent();
     }
 
+    /**
+     * New data end with participation, but a form unlocked by a second person
+     * may still be corrected as long as the participant's consent stands.
+     */
+    public function allowsCorrectionOf(CrfFormInstance $instance): bool
+    {
+        return $this->status === SubjectStatus::Completed
+            && $instance->revision > 0
+            && $instance->unlockRequests()->where('status', 'approved')->exists()
+            && $this->hasActiveMainConsent()
+            && ! $this->hasBlockingReconsent();
+    }
+
     public function hasBlockingReconsent(): bool
     {
         return $this->reconsentTasks()

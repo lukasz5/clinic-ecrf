@@ -13,7 +13,7 @@ class StudyCloseoutSnapshot extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'uuid', 'study_id', 'study_build_release_id', 'lock_generation', 'snapshot',
+        'uuid', 'study_id', 'study_build_release_id', 'lock_generation', 'attempt', 'snapshot',
         'snapshot_sha256', 'reconstruction_package', 'reconstruction_sha256', 'manifest',
         'manifest_sha256', 'reason', 'made_by', 'made_at', 'created_at',
     ];
@@ -22,6 +22,7 @@ class StudyCloseoutSnapshot extends Model
     {
         return [
             'lock_generation' => 'integer',
+            'attempt' => 'integer',
             'snapshot' => 'encrypted:array',
             'reconstruction_package' => 'encrypted:array',
             'manifest' => 'array',

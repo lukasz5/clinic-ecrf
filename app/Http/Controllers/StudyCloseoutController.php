@@ -5,18 +5,36 @@ namespace App\Http\Controllers;
 use App\Models\Study;
 use App\Models\StudyCloseoutSnapshot;
 use App\Services\Clinical\ClinicalAccessService;
+use App\Services\Clinical\StudyCloseoutOverview;
 use App\Services\Clinical\StudyCloseoutService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class StudyCloseoutController extends Controller
 {
+    public function show(Request $request, Study $study, ClinicalAccessService $access, StudyCloseoutOverview $overview): View
+    {
+        $canManage = $access->allowsStudy($request->user(), $study, 'study.manage');
+        if (! $canManage) {
+            $access->assertStudy($request->user(), $study, 'data.lock');
+        }
+
+        return view('studies.closeout', [
+            'study' => $study,
+            'canManage' => $canManage,
+            'canLock' => $access->allowsStudy($request->user(), $study, 'data.lock'),
+            ...$overview->build($study),
+        ]);
+    }
+
     public function prepare(
         Request $request,
         Study $study,
         ClinicalAccessService $access,
         StudyCloseoutService $closeout,
-    ): JsonResponse {
+    ): JsonResponse|RedirectResponse {
         $access->assertStudy($request->user(), $study, 'data.lock');
         $validated = $request->validate([
             'password' => ['required', 'string'],
@@ -30,8 +48,13 @@ class StudyCloseoutController extends Controller
             $request,
         );
 
+        if (! $request->expectsJson()) {
+            return back()->with('status', 'Podsumowanie jest gotowe. Teraz zatwierdza je druga uprawniona osoba.');
+        }
+
         return response()->json([
             'uuid' => $snapshot->uuid,
+            'attempt' => $snapshot->attempt,
             'lock_generation' => $snapshot->lock_generation,
             'snapshot_sha256' => $snapshot->snapshot_sha256,
             'manifest_sha256' => $snapshot->manifest_sha256,
@@ -45,7 +68,7 @@ class StudyCloseoutController extends Controller
         StudyCloseoutSnapshot $snapshot,
         ClinicalAccessService $access,
         StudyCloseoutService $closeout,
-    ): JsonResponse {
+    ): JsonResponse|RedirectResponse {
         $snapshot->loadMissing('study');
         $access->assertStudy($request->user(), $snapshot->study, 'data.lock');
         $validated = $request->validate([
@@ -59,6 +82,10 @@ class StudyCloseoutController extends Controller
             $validated['attestation'],
             $request,
         );
+
+        if (! $request->expectsJson()) {
+            return back()->with('status', 'Podsumowanie zostało zatwierdzone. Można zablokować bazę.');
+        }
 
         return response()->json([
             'uuid' => $approval->uuid,

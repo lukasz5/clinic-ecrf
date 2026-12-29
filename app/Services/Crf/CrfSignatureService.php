@@ -60,11 +60,7 @@ class CrfSignatureService
             $this->softFreezes->assertInstanceWritable($locked);
             $build = $this->studyBuilds->assertInstance($locked);
             if ($build !== null) {
-                $this->consents->assertActive(
-                    $locked->visit->subject,
-                    'main_icf',
-                    $locked->visit->subject->consentLanguage(),
-                );
+                $this->consents->assertCoversExistingRecord($locked->visit->subject);
             }
             $allowedRoles = $meaning === 'investigator_approval'
                 ? ['investigator']

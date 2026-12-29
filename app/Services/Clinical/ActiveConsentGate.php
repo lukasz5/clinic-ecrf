@@ -2,6 +2,7 @@
 
 namespace App\Services\Clinical;
 
+use App\Enums\SubjectStatus;
 use App\Models\ConsentDocument;
 use App\Models\StudyBuildConsentRequirement;
 use App\Models\StudyBuildRelease;
@@ -186,6 +187,18 @@ class ActiveConsentGate
         }
 
         return $consent;
+    }
+
+    /**
+     * Finishing and approving a record that already exists. After withdrawal
+     * nothing new may be saved, but data collected under the earlier consent
+     * stay in the study and still have to be completed, signed and locked.
+     */
+    public function assertCoversExistingRecord(Subject $subject): void
+    {
+        if ($subject->status !== SubjectStatus::Withdrawn) {
+            $this->assertActive($subject, 'main_icf', $subject->consentLanguage());
+        }
     }
 
     /** @return array<string, mixed> */

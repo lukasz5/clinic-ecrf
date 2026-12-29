@@ -87,7 +87,9 @@ Wnioskodawca nie zatwierdza własnego wniosku. Numer generacji blokady łączy d
 
 Soft freeze zatrzymuje modyfikacje w zakresie badania, uczestnika lub formularza i pozostawia dane dostępne do przeglądu. Zastosujesz go na ekranie `Zmiany protokołu i nadzór`. Database lock zabezpiecza całe badanie po zakończeniu uzgodnień. Obie operacje wymagają uzasadnienia oraz procesu zgodnego z SOP.
 
-W wersji 0.5.2 database lock wymaga zatwierdzonego podsumowania zamknięcia, które nie ma jeszcze ekranu. Warunki i ograniczenia opisuje [Badania i protokół](Badania-i-protokol).
+Database lock wymaga podsumowania zamknięcia, które przygotowuje jedna osoba, a zatwierdza druga. Robi się to na ekranie `Zamknięcie badania`, który opisuje strona [Badania i protokół](Badania-i-protokol).
+
+Po zakończeniu udziału uczestnika korekta jest możliwa tylko w formularzu odblokowanym decyzją drugiej osoby i tylko wtedy, gdy główna zgoda uczestnika nadal obowiązuje.
 
 ## Różnice między kontrolami
 

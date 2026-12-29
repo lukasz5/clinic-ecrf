@@ -3,6 +3,7 @@
 namespace App\Services\Crf;
 
 use App\Enums\FormStatus;
+use App\Enums\SubjectStatus;
 use App\Models\CrfFormInstance;
 use App\Models\Subject;
 use App\Models\User;
@@ -50,7 +51,12 @@ class CrfDataService
                 );
             }
 
-            if ($locked->visit->subject_id !== $subject->id || ! $subject->allowsClinicalDataCollection()) {
+            if ($build !== null) {
+                $this->expectations->assertCompletable($locked);
+            }
+
+            if ($locked->visit->subject_id !== $subject->id
+                || (! $subject->allowsClinicalDataCollection() && ! $subject->allowsCorrectionOf($locked))) {
                 throw ValidationException::withMessages([
                     'consent' => 'Zapis nowych danych wymaga aktywnej zgody głównej i aktywnego statusu uczestnika.',
                 ]);
@@ -116,23 +122,28 @@ class CrfDataService
         }, 3);
     }
 
-    public function complete(CrfFormInstance $instance, User $actor, Request $request): CrfFormInstance
+    /**
+     * A form is completed when every edit check passes. The one exception is a
+     * participant who withdrew consent: missing answers can no longer be
+     * collected, so a stated reason closes the form with its open checks kept.
+     */
+    public function complete(CrfFormInstance $instance, User $actor, Request $request, ?string $incompleteReason = null): CrfFormInstance
     {
-        $result = DB::transaction(function () use ($instance, $actor, $request): array {
+        $result = DB::transaction(function () use ($instance, $actor, $request, $incompleteReason): array {
             $locked = CrfFormInstance::query()->whereKey($instance->id)->lockForUpdate()->firstOrFail();
             $locked->loadMissing('form', 'visit.subject.study.tenant');
             $this->softFreezes->assertInstanceWritable($locked);
             $build = $this->studyBuilds->assertInstance($locked);
             $subject = $locked->visit->subject;
             if ($build !== null) {
-                $this->consents->assertActive(
-                    $subject,
-                    'main_icf',
-                    $subject->consentLanguage(),
-                );
-            }
-            if ($build !== null) {
+                $this->consents->assertCoversExistingRecord($subject);
                 $this->expectations->assertCompletable($locked);
+            }
+            $withdrawn = $subject->status === SubjectStatus::Withdrawn;
+            if ($withdrawn && $locked->revision === 0) {
+                throw ValidationException::withMessages([
+                    'status' => 'Uczestnik wycofał zgodę, a formularz jest pusty. Oznacz go jako niedotyczący i podaj powód.',
+                ]);
             }
             $evaluation = $this->ruleExecutions->evaluate($locked, $locked->data ?? []);
             $errors = $evaluation['errors'];
@@ -140,7 +151,8 @@ class CrfDataService
                 $errors['data'][] = 'Przed ukończeniem zapisz ponownie formularz, aby utrwalić aktualne kalkulacje pochodne.';
             }
 
-            if ($errors !== []) {
+            $gapReason = $withdrawn ? trim((string) $incompleteReason) : '';
+            if ($errors !== [] && $gapReason === '') {
                 $locked->update(['validation_errors' => $errors]);
                 $this->ruleExecutions->persist($locked, $locked->revision, 'complete', $actor, $evaluation['executions']);
 
@@ -159,7 +171,7 @@ class CrfDataService
                 'data' => $locked->data ?? [],
                 'data_sha256' => hash('sha256', $canonical),
                 'completed_at' => now(),
-                'validation_errors' => [],
+                'validation_errors' => $errors,
             ]);
             $this->ruleExecutions->persist($locked, $locked->revision, 'complete', $actor, $evaluation['executions']);
             if ($build !== null) {
@@ -171,8 +183,12 @@ class CrfDataService
                 $actor,
                 'crf.completed',
                 $locked,
-                ['revision' => $locked->revision, 'data_sha256' => $locked->data_sha256],
-                'All edit checks passed',
+                [
+                    'revision' => $locked->revision,
+                    'data_sha256' => $locked->data_sha256,
+                    ...($errors === [] ? [] : ['open_checks_after_withdrawal' => array_keys($errors)]),
+                ],
+                $errors === [] ? 'All edit checks passed' : $gapReason,
                 $request,
             );
 

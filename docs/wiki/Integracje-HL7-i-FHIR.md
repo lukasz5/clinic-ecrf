@@ -42,6 +42,6 @@ Okresowo porównuj liczbę wiadomości, rekordów zaakceptowanych, odrzuconych, 
 
 ## Dowody uczestnika
 
-Gateway eConsent lub ePRO przyjmuje podpisany envelope do przeglądu przez człowieka. W wersji 0.5.2 nie ma ekranu tego przeglądu, więc przed użyciem trzeba go przygotować we wdrożeniu. Zespół potwierdza tożsamość procesu, dokument, wersję, integralność i decyzję. Dopiero zatwierdzony proces organizacji aktualizuje właściwy rekord zgody albo danych.
+Gateway eConsent lub ePRO przyjmuje podpisany envelope do przeglądu przez człowieka. W wersji 0.6.0 nie ma ekranu tego przeglądu, więc przed użyciem trzeba go przygotować we wdrożeniu. Zespół potwierdza tożsamość procesu, dokument, wersję, integralność i decyzję. Dopiero zatwierdzony proces organizacji aktualizuje właściwy rekord zgody albo danych.
 
 Szczegóły techniczne dla zespołu integracyjnego znajdują się w dokumentacji repozytorium `docs/HL7_FHIR_GATE.md`.

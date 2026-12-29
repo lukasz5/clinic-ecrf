@@ -5,6 +5,7 @@ namespace App\Services\Clinical;
 use App\Enums\SiteStatus;
 use App\Enums\StudyStatus;
 use App\Enums\SubjectProcessingPurpose;
+use App\Enums\SubjectStatus;
 use App\Models\Study;
 use App\Models\StudySite;
 use App\Models\Subject;
@@ -50,6 +51,22 @@ class OperationalGate
         if ($subject->hasBlockingReconsent()) {
             $this->deny('Zbieranie danych jest wstrzymane do czasu udokumentowania wymaganej ponownej zgody.');
         }
+    }
+
+    /**
+     * Closing the record of a participant: explaining visits and forms that
+     * will not take place and approving data already collected. Withdrawal of
+     * consent ends data collection, not the duty to finish what exists.
+     */
+    public function assertRecordClosureAllowed(Subject $subject): void
+    {
+        if ($subject->status === SubjectStatus::Withdrawn) {
+            $this->assertReviewAllowed($subject);
+            $this->softFreezes->assertSubjectWritable($subject);
+
+            return;
+        }
+        $this->assertCaptureAllowed($subject);
     }
 
     /**

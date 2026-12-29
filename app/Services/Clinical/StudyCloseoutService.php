@@ -2,7 +2,8 @@
 
 namespace App\Services\Clinical;
 
-use App\Enums\FormStatus;
+use App\Models\CrfFormExpectation;
+use App\Models\CrfFormInstance;
 use App\Models\Study;
 use App\Models\StudyCloseoutApproval;
 use App\Models\StudyCloseoutSnapshot;
@@ -11,9 +12,12 @@ use App\Models\User;
 use App\Services\Audit\AuditTrailService;
 use App\Services\Audit\CanonicalJson;
 use App\Services\DataManagement\ClinicalReconstructionPackageService;
+use App\Support\CloseoutBlockers;
 use Closure;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
@@ -23,6 +27,11 @@ use Throwable;
 
 class StudyCloseoutService
 {
+    /** v1 had no list of documented gaps; summaries approved under it stay verifiable. */
+    private const GATE_CONTRACT_V1 = 'clinic-closeout-gate.v1';
+
+    private const GATE_CONTRACT = 'clinic-closeout-gate.v2';
+
     public function __construct(
         private readonly ActiveStudyBuildGate $builds,
         private readonly ClinicalReconstructionPackageService $reconstruction,
@@ -43,11 +52,13 @@ class StudyCloseoutService
             $this->assertCloseoutDelegation($locked, $maker);
             $snapshot = $this->buildGateSnapshot($locked);
             $generation = $locked->lock_generation + 1;
-            if (StudyCloseoutSnapshot::query()->where('study_id', $locked->id)->where('lock_generation', $generation)->exists()) {
+            $latest = $this->latestSnapshot($locked, $generation);
+            if ($latest !== null && $this->isCurrent($latest, $locked)) {
                 throw ValidationException::withMessages([
-                    'closeout' => 'Dla tej generacji istnieje już immutable closeout snapshot.',
+                    'closeout' => 'Podsumowanie obecnego stanu badania już istnieje. Nowe można przygotować dopiero po zmianie danych, konfiguracji albo uprawnień osób, które je podpisały.',
                 ]);
             }
+            $attempt = ($latest->attempt ?? 0) + 1;
             $package = $this->reconstruction->buildForStudy($locked);
             $manifest = [
                 'contract' => 'clinic-closeout-manifest.v1',
@@ -55,6 +66,7 @@ class StudyCloseoutService
                 'study_build_uuid' => $snapshot['study_build_uuid'],
                 'study_build_manifest_sha256' => $snapshot['study_build_manifest_sha256'],
                 'lock_generation' => $generation,
+                'attempt' => $attempt,
                 'gate_snapshot_sha256' => hash('sha256', CanonicalJson::encode($snapshot)),
                 'reconstruction_package_sha256' => hash('sha256', CanonicalJson::encode($package)),
                 'reconstruction_manifest_sha256' => $package['manifest_sha256'],
@@ -64,6 +76,7 @@ class StudyCloseoutService
                 'study_id' => $locked->id,
                 'study_build_release_id' => $locked->active_study_build_release_id,
                 'lock_generation' => $generation,
+                'attempt' => $attempt,
                 'snapshot' => $snapshot,
                 'snapshot_sha256' => $manifest['gate_snapshot_sha256'],
                 'reconstruction_package' => $package,
@@ -82,6 +95,7 @@ class StudyCloseoutService
                 $record,
                 [
                     'lock_generation' => $generation,
+                    'attempt' => $attempt,
                     'snapshot_sha256' => $record->snapshot_sha256,
                     'manifest_sha256' => $record->manifest_sha256,
                     'reconstruction_sha256' => $record->reconstruction_sha256,
@@ -107,15 +121,18 @@ class StudyCloseoutService
             $locked = StudyCloseoutSnapshot::query()->whereKey($snapshot->id)
                 ->lockForUpdate()->with('study.tenant')->firstOrFail();
             if ($locked->made_by === $checker->id) {
-                throw ValidationException::withMessages(['checker' => 'Maker nie może zatwierdzić własnego closeout snapshot.']);
+                throw ValidationException::withMessages(['checker' => 'Podsumowanie zatwierdza inna osoba niż ta, która je przygotowała.']);
             }
             $this->assertCloseoutDelegation($locked->study, $checker);
             if ($locked->approval()->exists()) {
-                throw ValidationException::withMessages(['closeout' => 'Closeout snapshot został już rozstrzygnięty.']);
+                throw ValidationException::withMessages(['closeout' => 'To podsumowanie zostało już zatwierdzone.']);
             }
-            $current = $this->buildGateSnapshot($locked->study);
+            if ($this->latestSnapshot($locked->study, $locked->lock_generation)?->id !== $locked->id) {
+                throw ValidationException::withMessages(['closeout' => 'Istnieje nowsze podsumowanie. Zatwierdź najnowsze.']);
+            }
+            $current = $this->buildGateSnapshot($locked->study, $this->contractOf($locked));
             if (! hash_equals($locked->snapshot_sha256, hash('sha256', CanonicalJson::encode($current)))) {
-                throw ValidationException::withMessages(['closeout' => 'Stan badania zmienił się po utworzeniu snapshotu.']);
+                throw ValidationException::withMessages(['closeout' => 'Badanie zmieniło się po przygotowaniu podsumowania. Przygotuj nowe.']);
             }
             $authenticatedAt = now();
             $approvalPayload = [
@@ -170,19 +187,53 @@ class StudyCloseoutService
         return $this->assertApproved($study, $study->lock_generation);
     }
 
-    /** @return array<string, mixed> */
-    public function buildGateSnapshot(Study $study): array
+    public function latestSnapshot(Study $study, int $generation): ?StudyCloseoutSnapshot
     {
-        $study->loadMissing('activeBuildRelease');
-        $build = $this->builds->assertActive($study);
-        if ($build === null) {
-            throw ValidationException::withMessages(['study_build' => 'Closeout wymaga aktywnego, zatwierdzonego builda.']);
+        return StudyCloseoutSnapshot::query()
+            ->where('study_id', $study->id)
+            ->where('lock_generation', $generation)
+            ->orderByDesc('attempt')
+            ->first();
+    }
+
+    /**
+     * Whether a summary still describes the study as it is now and the people
+     * who signed it still hold the required role. Evidence is verified in full
+     * by assertApproved(); here an unreadable record simply does not count.
+     */
+    public function isCurrent(StudyCloseoutSnapshot $snapshot, Study $study): bool
+    {
+        $snapshot->loadMissing('maker', 'approval.approver');
+        $signers = array_filter([$snapshot->maker, $snapshot->approval?->approver]);
+        foreach ($signers as $signer) {
+            if (! $this->hasCloseoutDelegation($study, $signer)) {
+                return false;
+            }
+        }
+        if ($snapshot->study_build_release_id !== $study->active_study_build_release_id) {
+            return false;
+        }
+        try {
+            $current = $this->buildGateSnapshot($study, $this->contractOf($snapshot));
+        } catch (Throwable) {
+            return false;
         }
 
-        $counts = [
+        return $this->sameHash($snapshot->snapshot_sha256, hash('sha256', CanonicalJson::encode($current)));
+    }
+
+    /**
+     * Everything that has to be settled before the study can be summarised,
+     * as a number of open items for each reason.
+     *
+     * @return array<string, int>
+     */
+    public function gateCounts(Study $study): array
+    {
+        return [
             'outstanding_required_expectations' => DB::table('crf_form_expectations')
                 ->where('study_id', $study->id)->where('required', true)->whereNull('fulfilled_at')
-                ->where('status', '!=', 'not_applicable')->count(),
+                ->whereNotIn('status', CrfFormExpectation::ABSENCE_STATUSES)->count(),
             'overdue_expectations' => DB::table('crf_form_expectations')
                 ->where('study_id', $study->id)->where('status', 'overdue')->whereNull('fulfilled_at')->count(),
             'open_queries' => DB::table('data_queries')
@@ -195,12 +246,15 @@ class StudyCloseoutService
                 ->where('crf_unlock_requests.status', 'pending')->count(),
             'pending_study_unlocks' => DB::table('study_unlock_requests')
                 ->where('study_id', $study->id)->where('status', 'pending')->count(),
+            // A recorded refusal is an answer, and a withdrawn participant is not asked again.
             'blocking_reconsent' => DB::table('reconsent_tasks')
-                ->where('study_id', $study->id)->whereIn('status', ['pending', 'overdue', 'declined'])->count(),
+                ->join('subjects', 'subjects.id', '=', 'reconsent_tasks.subject_id')
+                ->where('reconsent_tasks.study_id', $study->id)
+                ->whereIn('reconsent_tasks.status', ['pending', 'overdue'])
+                ->where('subjects.status', '!=', 'withdrawn')->count(),
             'open_critical_deviations' => DB::table('protocol_deviations')
                 ->where('study_id', $study->id)->where('priority', 'critical')->where('status', '!=', 'closed')->count(),
-            'unlocked_forms' => DB::table('crf_form_instances')
-                ->where('study_id', $study->id)->where('status', '!=', FormStatus::Locked->value)->count(),
+            'unlocked_forms' => CrfFormInstance::query()->where('study_id', $study->id)->awaitingLock()->count(),
             'missing_signature_sets' => $this->missingSignatureSets($study),
             'integration_reconciliation_pending_or_exception' => $this->countForStudy(
                 'clinical_reconciliation_items', $study,
@@ -337,17 +391,52 @@ class StudyCloseoutService
                     ->where('monitoring_capa_actions.status', '!=', 'verified'),
             ),
         ];
+    }
+
+    /**
+     * Data that are missing for a stated reason. They do not stop the lock, but
+     * the person approving the summary confirms that they are explained.
+     *
+     * @return array<string, int>
+     */
+    public function documentedGaps(Study $study): array
+    {
+        $visits = fn (string $status): int => DB::table('subject_visits')
+            ->where('study_id', $study->id)->where('status', $status)->count();
+        $forms = fn (string $status): int => CrfFormInstance::query()->where('study_id', $study->id)->documentedAsAbsent()
+            ->whereHas('expectation', fn ($query) => $query->where('status', $status))->count();
+
+        return [
+            'subjects_withdrawn' => $study->subjects()->where('status', 'withdrawn')->count(),
+            'visits_missed' => $visits('missed'),
+            'visits_not_done' => $visits('not_done'),
+            'forms_missed' => $forms('missed'),
+            'forms_not_applicable' => $forms('not_applicable'),
+            'forms_incomplete_after_withdrawal' => CrfFormInstance::query()->where('study_id', $study->id)->closedIncomplete()->count(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function buildGateSnapshot(Study $study, string $contract = self::GATE_CONTRACT): array
+    {
+        $study->loadMissing('activeBuildRelease');
+        $build = $this->builds->assertActive($study);
+        if ($build === null) {
+            throw ValidationException::withMessages(['study_build' => 'Podsumowanie zamknięcia wymaga zatwierdzonego pakietu konfiguracji.']);
+        }
+
+        $counts = $this->gateCounts($study);
         $blockers = array_filter($counts, fn (int $count): bool => $count > 0);
         if ($blockers !== []) {
             throw ValidationException::withMessages([
-                'closeout' => 'Closeout gate zablokowany: '.collect($blockers)->map(
-                    fn (int $count, string $key): string => "{$key}={$count}",
-                )->implode(', '),
+                'closeout' => 'Zamknięcie badania zatrzymują nierozwiązane sprawy: '.collect($blockers)->map(
+                    fn (int $count, string $key): string => CloseoutBlockers::label($key)." ({$key}={$count})",
+                )->implode(', ').'.',
             ]);
         }
 
         return [
-            'contract' => 'clinic-closeout-gate.v1',
+            'contract' => $contract,
             'study_uuid' => $study->uuid,
             'study_build_uuid' => $build->uuid,
             'study_build_manifest_sha256' => $build->manifest_sha256,
@@ -362,21 +451,30 @@ class StudyCloseoutService
                     ->get(['subject_consents.uuid', 'subject_consents.status', 'subject_consents.document_sha256', 'subject_consents.decision_evidence_sha256'])
                     ->map(fn ($row) => (array) $row)->all(),
             )),
+            ...($contract === self::GATE_CONTRACT_V1 ? [] : [
+                'documented_gaps' => $this->documentedGaps($study),
+                'documented_gap_set_sha256' => hash('sha256', CanonicalJson::encode(
+                    DB::table('crf_form_expectations')->where('study_id', $study->id)
+                        ->whereIn('status', CrfFormExpectation::ABSENCE_STATUSES)->orderBy('id')
+                        ->get(['uuid', 'status', 'reason_code', 'reason_text'])->map(fn ($row) => (array) $row)->all(),
+                )),
+            ]),
         ];
+    }
+
+    /** The rules under which a stored summary was built decide how it is recomputed. */
+    private function contractOf(StudyCloseoutSnapshot $snapshot): string
+    {
+        return ($snapshot->snapshot['contract'] ?? null) === self::GATE_CONTRACT_V1 ? self::GATE_CONTRACT_V1 : self::GATE_CONTRACT;
     }
 
     private function assertApproved(Study $study, int $generation): StudyCloseoutSnapshot
     {
         $study->loadMissing('tenant', 'activeBuildRelease');
-        $snapshot = StudyCloseoutSnapshot::query()
-            ->where('study_id', $study->id)
-            ->where('lock_generation', $generation)
-            ->whereHas('approval')
-            ->with('approval.approver', 'maker', 'build')
-            ->first();
-        if (! $snapshot) {
+        $snapshot = $this->latestSnapshot($study, $generation)?->load('approval.approver', 'maker', 'build');
+        if (! $snapshot?->approval) {
             throw ValidationException::withMessages([
-                'closeout' => 'Wymagany jest aktualny closeout snapshot zatwierdzony przez niezależnego checkera.',
+                'closeout' => 'Ta operacja wymaga aktualnego podsumowania zamknięcia, zatwierdzonego przez drugą osobę.',
             ]);
         }
         try {
@@ -385,7 +483,7 @@ class StudyCloseoutService
             $manifest = $snapshot->manifest;
         } catch (Throwable) {
             throw ValidationException::withMessages([
-                'closeout' => 'Nie można odszyfrować lub odczytać zatwierdzonego closeout evidence.',
+                'closeout' => 'Nie można odczytać zatwierdzonego podsumowania zamknięcia.',
             ]);
         }
         $approval = $snapshot->approval;
@@ -400,7 +498,7 @@ class StudyCloseoutService
             || $maker->tenant_id !== $study->tenant_id || $checker->tenant_id !== $study->tenant_id
             || $snapshot->made_by === $approval->approved_by
             || trim((string) $snapshot->reason) === '' || trim((string) $approval->attestation) === '') {
-            throw ValidationException::withMessages(['closeout' => 'Powiązania closeout evidence są nieprawidłowe.']);
+            throw ValidationException::withMessages(['closeout' => 'Podsumowanie zamknięcia nie pasuje do obecnej konfiguracji badania albo do osób, które je podpisały.']);
         }
         $this->assertCloseoutDelegation($study, $maker);
         $this->assertCloseoutDelegation($study, $checker);
@@ -431,7 +529,7 @@ class StudyCloseoutService
             || ! $this->sameHash($manifest['reconstruction_package_sha256'] ?? null, $snapshot->reconstruction_sha256)
             || ! $this->sameHash($manifest['reconstruction_manifest_sha256'] ?? null, $package['manifest_sha256'] ?? null)) {
             throw ValidationException::withMessages([
-                'closeout' => 'Integralność closeout snapshot, manifestu lub pakietu rekonstrukcyjnego jest naruszona.',
+                'closeout' => 'Zapis podsumowania zamknięcia został naruszony: sumy kontrolne się nie zgadzają.',
             ]);
         }
 
@@ -443,7 +541,7 @@ class StudyCloseoutService
             || ($snapshot->made_at && $approval->authenticated_at->lt($snapshot->made_at))
             || ! $this->sameHash($approval->snapshot_sha256, $snapshot->snapshot_sha256)
             || ! $this->sameHash($approval->manifest_sha256, $snapshot->manifest_sha256)) {
-            throw ValidationException::withMessages(['closeout' => 'Dowód niezależnego zatwierdzenia closeoutu jest nieprawidłowy.']);
+            throw ValidationException::withMessages(['closeout' => 'Zapis zatwierdzenia podsumowania jest nieprawidłowy.']);
         }
         $approvalPayload = [
             'snapshot_uuid' => $snapshot->uuid,
@@ -458,12 +556,12 @@ class StudyCloseoutService
             $approval->approval_sha256,
             hash('sha256', CanonicalJson::encode($approvalPayload)),
         )) {
-            throw ValidationException::withMessages(['closeout' => 'Hash niezależnego zatwierdzenia closeoutu jest nieprawidłowy.']);
+            throw ValidationException::withMessages(['closeout' => 'Zapis zatwierdzenia podsumowania został naruszony: suma kontrolna się nie zgadza.']);
         }
 
-        $current = $this->buildGateSnapshot($study);
+        $current = $this->buildGateSnapshot($study, $this->contractOf($snapshot));
         if (! $this->sameHash($snapshot->snapshot_sha256, hash('sha256', CanonicalJson::encode($current)))) {
-            throw ValidationException::withMessages(['closeout' => 'Zatwierdzony closeout snapshot jest nieaktualny.']);
+            throw ValidationException::withMessages(['closeout' => 'Badanie zmieniło się po zatwierdzeniu podsumowania zamknięcia.']);
         }
 
         return $snapshot;
@@ -480,20 +578,15 @@ class StudyCloseoutService
     private function missingSignatureSets(Study $study): int
     {
         $missing = 0;
-        $instances = $study->subjects()->with('visits.formInstances.signatures.invalidation')->get()
-            ->flatMap(fn ($subject) => $subject->visits)
-            ->flatMap(fn ($visit) => $visit->formInstances);
-        foreach ($instances as $instance) {
-            foreach (['investigator_approval', 'data_management_approval'] as $meaning) {
-                $valid = $instance->signatures
-                    ->where('generation', $instance->signature_generation)
+        foreach (['investigator_approval', 'data_management_approval'] as $meaning) {
+            $missing += CrfFormInstance::query()->where('study_id', $study->id)
+                ->whereNot(fn ($query) => $query->documentedAsAbsent())
+                ->whereDoesntHave('signatures', fn ($query) => $query
                     ->where('meaning', $meaning)
                     ->where('signature_version', '>=', 2)
-                    ->first(fn ($signature): bool => $signature->invalidation === null);
-                if (! $valid) {
-                    $missing++;
-                }
-            }
+                    ->whereColumn('crf_signatures.generation', 'crf_form_instances.signature_generation')
+                    ->whereDoesntHave('invalidation'))
+                ->count();
         }
 
         return $missing;
@@ -557,20 +650,38 @@ class StudyCloseoutService
         }
     }
 
-    private function assertCloseoutDelegation(Study $study, User $user): void
+    /** @return Collection<int, StudyMembership> one membership for each person who may prepare or approve the summary */
+    public function closeoutDelegations(Study $study): Collection
     {
-        $membership = StudyMembership::query()
+        return $this->delegationQuery($study)->with('user')->get()
+            ->filter(fn (StudyMembership $membership): bool => $membership->user?->status === 'active'
+                && $membership->hasCurrentAccessReview())
+            ->unique('user_id')->values();
+    }
+
+    private function hasCloseoutDelegation(Study $study, User $user): bool
+    {
+        return $this->delegationQuery($study)->where('user_id', $user->id)->get()
+            ->contains(fn (StudyMembership $membership): bool => $membership->hasCurrentAccessReview());
+    }
+
+    /** @return EloquentBuilder<StudyMembership> */
+    private function delegationQuery(Study $study): EloquentBuilder
+    {
+        return StudyMembership::query()
             ->where('study_id', $study->id)
-            ->where('user_id', $user->id)
             ->whereNull('study_site_id')
             ->where('is_active', true)
             ->whereIn('role', ['sponsor_admin', 'data_manager'])
             ->whereNotNull('training_confirmed_at')
-            ->where(fn ($query) => $query->whereNull('training_expires_at')->orWhere('training_expires_at', '>', now()))
-            ->first();
-        if (! $membership || ! $membership->hasCurrentAccessReview()) {
+            ->where(fn ($query) => $query->whereNull('training_expires_at')->orWhere('training_expires_at', '>', now()));
+    }
+
+    private function assertCloseoutDelegation(Study $study, User $user): void
+    {
+        if (! $this->hasCloseoutDelegation($study, $user)) {
             throw ValidationException::withMessages([
-                'closeout' => 'Closeout wymaga aktywnej, przeszkolonej i aktualnie zweryfikowanej delegacji.',
+                'closeout' => 'Podsumowanie zamknięcia przygotowuje i zatwierdza administrator sponsora lub menedżer danych z zakresem całego badania, aktualnym szkoleniem i aktualnym przeglądem dostępu.',
             ]);
         }
     }

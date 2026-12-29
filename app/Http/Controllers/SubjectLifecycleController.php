@@ -39,10 +39,10 @@ class SubjectLifecycleController extends Controller
                 throw ValidationException::withMessages(['target_status' => 'Niedozwolone przejście statusu uczestnika.']);
             }
             if ($target === SubjectStatus::Completed) {
-                $incomplete = $locked->visits()->whereHas('formInstances', fn ($query) => $query->whereNotIn('status', ['locked']))->exists();
+                $incomplete = $locked->visits()->whereHas('formInstances', fn ($query) => $query->awaitingLock())->exists();
                 $openQueries = $locked->visits()->whereHas('formInstances.queries', fn ($query) => $query->whereIn('status', ['open', 'answered']))->exists();
                 if ($incomplete || $openQueries) {
-                    throw ValidationException::withMessages(['target_status' => 'Niezablokowane formularze lub nierozstrzygnięte zapytania blokują zakończenie udziału.']);
+                    throw ValidationException::withMessages(['target_status' => 'Zakończenie udziału wymaga zablokowania wszystkich wypełnionych formularzy i rozstrzygnięcia zapytań. Formularz, który nie będzie wypełniony, oznacz jako niedotyczący albo pominięty i podaj powód.']);
                 }
             }
             $before = $locked->status->value;
