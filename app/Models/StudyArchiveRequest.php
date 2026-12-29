@@ -17,6 +17,7 @@ class StudyArchiveRequest extends Model
         'provider_signature_sha256', 'evidence_manifest', 'request_sha256', 'reason',
         'requested_by', 'requested_at', 'approved_by', 'authentication_method',
         'authenticated_at', 'attestation', 'approval_sha256', 'approved_at',
+        'rejected_by', 'rejected_at', 'rejection_reason',
     ];
 
     protected function casts(): array
@@ -27,6 +28,7 @@ class StudyArchiveRequest extends Model
             'requested_at' => 'datetime',
             'authenticated_at' => 'datetime',
             'approved_at' => 'datetime',
+            'rejected_at' => 'datetime',
         ];
     }
 
@@ -36,6 +38,8 @@ class StudyArchiveRequest extends Model
             if ($request->status !== 'pending'
                 || $request->approved_by !== null
                 || $request->approved_at !== null
+                || $request->rejected_by !== null
+                || $request->rejected_at !== null
                 || ! is_array($request->evidence_manifest)
                 || ! hash_equals(
                     (string) $request->request_sha256,
@@ -55,16 +59,26 @@ class StudyArchiveRequest extends Model
                 'reason', 'requested_by', 'requested_at', 'created_at',
             ];
             if ($request->getOriginal('status') !== 'pending'
-                || $request->status !== 'approved'
-                || collect($immutable)->contains(fn (string $field): bool => $request->isDirty($field))
-                || $request->approved_by === null
+                || ! in_array($request->status, ['approved', 'rejected'], true)
+                || collect($immutable)->contains(fn (string $field): bool => $request->isDirty($field))) {
+                throw new LogicException('Archive request only permits one decision on an unchanged pending request.');
+            }
+            if ($request->status === 'rejected') {
+                self::assertCompleteRejection($request);
+
+                return;
+            }
+            if ($request->approved_by === null
                 || $request->approved_by === $request->requested_by
                 || $request->authentication_method !== 'password_reauthentication'
                 || $request->authenticated_at === null
                 || blank($request->attestation)
                 || $request->approved_at === null
                 || $request->approved_at->lt($request->authenticated_at)
-                || $request->authenticated_at->lt($request->requested_at)) {
+                || $request->authenticated_at->lt($request->requested_at)
+                || $request->rejected_by !== null
+                || $request->rejected_at !== null
+                || $request->rejection_reason !== null) {
                 throw new LogicException('Archive request only permits an independent, complete pending-to-approved decision.');
             }
 
@@ -86,6 +100,24 @@ class StudyArchiveRequest extends Model
         });
 
         static::deleting(fn () => throw new LogicException('Study archive requests are immutable evidence.'));
+    }
+
+    private static function assertCompleteRejection(self $request): void
+    {
+        if ($request->rejected_by === null
+            || $request->rejected_by === $request->requested_by
+            || $request->authentication_method !== 'password_reauthentication'
+            || $request->authenticated_at === null
+            || blank($request->rejection_reason)
+            || $request->rejected_at === null
+            || $request->rejected_at->lt($request->authenticated_at)
+            || $request->authenticated_at->lt($request->requested_at)
+            || $request->approved_by !== null
+            || $request->attestation !== null
+            || $request->approval_sha256 !== null
+            || $request->approved_at !== null) {
+            throw new LogicException('Archive request only permits an independent, complete pending-to-rejected decision.');
+        }
     }
 
     /** @return array<string, string> */
@@ -146,5 +178,10 @@ class StudyArchiveRequest extends Model
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function rejecter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'rejected_by');
     }
 }

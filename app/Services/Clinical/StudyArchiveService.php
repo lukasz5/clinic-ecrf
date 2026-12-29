@@ -52,7 +52,8 @@ class StudyArchiveService
                 $this->invalid('status', 'W danych badania brakuje zapisu o blokadzie bazy albo o zamknięciu.');
             }
             if (StudyArchiveRequest::query()->where('study_id', $lockedStudy->id)
-                ->where('lock_generation', $lockedStudy->lock_generation)->exists()) {
+                ->where('lock_generation', $lockedStudy->lock_generation)
+                ->where('status', '!=', 'rejected')->exists()) {
                 $this->invalid('archive', 'Wniosek o archiwizację tego badania już istnieje.');
             }
 
@@ -135,20 +136,10 @@ class StudyArchiveService
 
         return DB::transaction(function () use ($archiveRequest, $checker, $attestation, $request): Study {
             $this->repeatableRead();
-            $study = Study::query()->whereKey($archiveRequest->study_id)
-                ->lockForUpdate()->with('tenant')->firstOrFail();
-            $lockedRequest = StudyArchiveRequest::query()->whereKey($archiveRequest->id)
-                ->lockForUpdate()->firstOrFail();
-            $this->assertArchiveDelegation($study, $checker);
-            if ($lockedRequest->status !== 'pending') {
-                $this->invalid('archive', 'Ten wniosek jest już zatwierdzony.');
-            }
-            if ($lockedRequest->requested_by === $checker->id) {
-                $this->invalid('checker', 'Archiwizację zatwierdza inna osoba niż ta, która przygotowała wniosek.');
-            }
-            if ($study->status !== StudyStatus::Closed
-                || $study->lock_generation !== $lockedRequest->lock_generation) {
-                $this->invalid('status', 'Stan badania zmienił się po przygotowaniu wniosku.');
+            [$study, $lockedRequest] = $this->lockedDecision($archiveRequest, $checker);
+            $maker = $lockedRequest->requester()->firstOrFail();
+            if (! $this->hasArchiveDelegation($study, $maker)) {
+                $this->invalid('archive', 'Osoba, która przygotowała wniosek, nie ma już wymaganej roli, szkolenia albo aktywnego konta. Odrzuć ten wniosek i przygotuj nowy.');
             }
 
             [$checkpoint, $export, $policy, $snapshot, $approval, $closeAudit] =
@@ -168,7 +159,7 @@ class StudyArchiveService
                 $snapshot,
                 $approval,
                 $closeAudit,
-                $lockedRequest->requester()->firstOrFail(),
+                $maker,
                 $lockedRequest->requested_at->utc()->toIso8601String(),
                 $lockedRequest->reason,
             );
@@ -241,6 +232,78 @@ class StudyArchiveService
 
             return $study->fresh();
         }, 3);
+    }
+
+    /**
+     * Sends a wrong request back. The evidence is not checked here: a request
+     * whose copy or export is no longer valid is exactly what has to be rejected.
+     */
+    public function reject(
+        StudyArchiveRequest $archiveRequest,
+        User $checker,
+        string $password,
+        string $reason,
+        Request $request,
+    ): StudyArchiveRequest {
+        $this->reauthenticate($checker, $password);
+
+        return DB::transaction(function () use ($archiveRequest, $checker, $reason, $request): StudyArchiveRequest {
+            [$study, $lockedRequest] = $this->lockedDecision($archiveRequest, $checker);
+
+            $decisionAt = now();
+            $lockedRequest->update([
+                'status' => 'rejected',
+                'rejected_by' => $checker->id,
+                'authentication_method' => 'password_reauthentication',
+                'authenticated_at' => $decisionAt,
+                'rejection_reason' => $reason,
+                'rejected_at' => $decisionAt,
+            ]);
+            $this->audit->record(
+                $study->tenant,
+                $study,
+                $checker,
+                'study.archive_rejected',
+                $lockedRequest,
+                [
+                    'archive_request_uuid' => $lockedRequest->uuid,
+                    'request_sha256' => $lockedRequest->request_sha256,
+                    'lock_generation' => $lockedRequest->lock_generation,
+                ],
+                $reason,
+                $request,
+            );
+
+            return $lockedRequest;
+        }, 3);
+    }
+
+    /**
+     * The request and its study, locked for a decision of a second person.
+     *
+     * @return array{Study, StudyArchiveRequest}
+     */
+    private function lockedDecision(StudyArchiveRequest $archiveRequest, User $checker): array
+    {
+        $study = Study::query()->whereKey($archiveRequest->study_id)
+            ->lockForUpdate()->with('tenant')->firstOrFail();
+        $lockedRequest = StudyArchiveRequest::query()->whereKey($archiveRequest->id)
+            ->lockForUpdate()->firstOrFail();
+        $this->assertArchiveDelegation($study, $checker);
+        if ($lockedRequest->status !== 'pending') {
+            $this->invalid('archive', $lockedRequest->status === 'rejected'
+                ? 'Ten wniosek jest już odrzucony. Przygotuj nowy.'
+                : 'Ten wniosek jest już zatwierdzony.');
+        }
+        if ($lockedRequest->requested_by === $checker->id) {
+            $this->invalid('checker', 'Decyzję podejmuje inna osoba niż ta, która przygotowała wniosek.');
+        }
+        if ($study->status !== StudyStatus::Closed
+            || $study->lock_generation !== $lockedRequest->lock_generation) {
+            $this->invalid('status', 'Stan badania zmienił się po przygotowaniu wniosku.');
+        }
+
+        return [$study, $lockedRequest];
     }
 
     /**
@@ -448,6 +511,13 @@ class StudyArchiveService
         if ($user->tenant_id !== $study->tenant_id || $user->status !== 'active') {
             $this->invalid('archive', 'To konto nie jest aktywne w organizacji, która prowadzi badanie.');
         }
+        if (! $this->hasArchiveDelegation($study, $user)) {
+            $this->invalid('archive', 'Archiwizację przygotowuje i zatwierdza administrator sponsora lub menedżer danych z zakresem całego badania, aktualnym szkoleniem i aktualnym przeglądem dostępu.');
+        }
+    }
+
+    private function hasArchiveDelegation(Study $study, User $user): bool
+    {
         $membership = StudyMembership::query()
             ->where('study_id', $study->id)
             ->where('user_id', $user->id)
@@ -455,9 +525,9 @@ class StudyArchiveService
             ->whereNull('study_site_id')
             ->whereIn('role', ['sponsor_admin', 'data_manager'])
             ->first();
-        if (! $membership || ! $membership->hasCurrentTraining() || ! $membership->hasCurrentAccessReview()) {
-            $this->invalid('archive', 'Archiwizację przygotowuje i zatwierdza administrator sponsora lub menedżer danych z zakresem całego badania, aktualnym szkoleniem i aktualnym przeglądem dostępu.');
-        }
+
+        return $user->tenant_id === $study->tenant_id && $user->status === 'active'
+            && $membership !== null && $membership->hasCurrentTraining() && $membership->hasCurrentAccessReview();
     }
 
     private function reauthenticate(User $actor, string $password): void

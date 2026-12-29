@@ -1,6 +1,6 @@
 # Clinic eCRF: pełna dokumentacja
 
-Wiki opisuje Clinic eCRF 0.6.1 jako technicznego kandydata dla profili badań A, B, C, D i MIXED. Zawiera instrukcje codziennej pracy, architekturę i utrzymanie oraz mapowanie norm i regulacji na kontrolki systemowe i dowody pozostające po stronie organizacji.
+Wiki opisuje Clinic eCRF 0.6.2 jako technicznego kandydata dla profili badań A, B, C, D i MIXED. Zawiera instrukcje codziennej pracy, architekturę i utrzymanie oraz mapowanie norm i regulacji na kontrolki systemowe i dowody pozostające po stronie organizacji.
 
 > Funkcje aplikacji i testy techniczne nie są równoznaczne z walidacją konkretnego użycia, certyfikacją ISO ani dopuszczeniem badania. Przed pracą z danymi rzeczywistymi sponsor zatwierdza intended use, konfigurację, analizę ryzyka, SOP, kwalifikację środowiska i pakiet CSV/UAT.
 

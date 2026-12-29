@@ -61,4 +61,27 @@ class StudyArchiveController extends Controller
 
         return back()->with('status', 'Badanie zostało zarchiwizowane.');
     }
+
+    public function reject(
+        Request $request,
+        StudyArchiveRequest $archiveRequest,
+        ClinicalAccessService $access,
+        StudyArchiveService $archives,
+    ): RedirectResponse {
+        $archiveRequest->loadMissing('study');
+        $access->assertStudy($request->user(), $archiveRequest->study, 'study.manage');
+        $validated = $request->validate([
+            'password' => ['required', 'string'],
+            'reason' => ['required', 'string', 'min:10', 'max:4000'],
+        ]);
+        $archives->reject(
+            $archiveRequest,
+            $request->user(),
+            $validated['password'],
+            $validated['reason'],
+            $request,
+        );
+
+        return back()->with('status', 'Wniosek o archiwizację odrzucono. Możesz przygotować nowy.');
+    }
 }

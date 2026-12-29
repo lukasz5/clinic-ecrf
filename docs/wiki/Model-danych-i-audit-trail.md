@@ -14,7 +14,7 @@ Model danych jest podporządkowany zakresowi tenant → study → site, niezmien
 | Integracje | `clinical_integrations`, `inbound_clinical_messages`, `clinical_mapping_versions`, `clinical_reconciliation_items` | per-connector secret, replay ledger, staging i decyzja człowieka |
 | Profile A/B/C/D | `protocol_amendments`, `regulated_*`, `e2b_*`, `rtms_*`, `imp_*` | odrębne workflow i dowody regulowane |
 | Prywatność | `privacy_*`, `subject_processing_restrictions`, `personal_data_incidents` | purpose rules, idempotencja, zegary i delivery receipts |
-| Archiwizacja | `record_retention_policies`, `legal_holds`, `archive_checkpoints`, `study_archive_requests` | retencja, legal hold, WORM i formalna zmiana do Archived |
+| Archiwizacja | `record_retention_policies`, `legal_holds`, `archive_checkpoints`, `study_archive_requests` | retencja, legal hold, WORM, odrzucone wnioski i formalna zmiana do Archived |
 | Evidence | `audit_events` i domenowe event ledgers | append-only, chain hash, podpisy i cutoff |
 
 ## Identyfikacja uczestnika

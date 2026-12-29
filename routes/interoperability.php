@@ -36,4 +36,6 @@ Route::middleware('auth')->group(function (): void {
         ->middleware('throttle:clinical-signature')->name('studies.archive-requests.store');
     Route::post('/study-archive-requests/{archiveRequest}/approve', [StudyArchiveController::class, 'approve'])
         ->middleware('throttle:clinical-signature')->name('study-archive-requests.approve');
+    Route::post('/study-archive-requests/{archiveRequest}/reject', [StudyArchiveController::class, 'reject'])
+        ->middleware('throttle:clinical-signature')->name('study-archive-requests.reject');
 });

@@ -30,9 +30,20 @@ Aktywna blokada ma pierwszeństwo przed planowym usuwaniem. Zwalnia ją inna oso
 2. Wybierz `Zapisz w archiwum`. Program skopiuje plik i porówna sumy kontrolne.
 3. Druga osoba potwierdza, że kopii nie można zmienić. Opis jest w następnej części.
 4. Administrator sponsora albo menedżer danych podaje powód i hasło, a potem wybiera `Przygotuj wniosek`.
-5. Druga uprawniona osoba sprawdza eksport i potwierdzenie, wpisuje oświadczenie i hasło, a potem wybiera `Zarchiwizuj badanie`.
+5. Druga uprawniona osoba sprawdza eksport i potwierdzenie, wpisuje oświadczenie i hasło, a potem wybiera `Zarchiwizuj badanie`. Błędny wniosek odrzuca.
 
 **Rezultat:** badanie ma status `Zarchiwizowany`. Ekran pokazuje osoby, daty, sumę kontrolną, plik w archiwum i dzień, do którego kopia jest zablokowana. Archiwizacji nie można cofnąć.
+
+### Odrzuć błędny wniosek
+
+Wniosku nie można poprawić. Jeżeli zawiera błąd, druga uprawniona osoba rozwija `Wniosek jest błędny? Odrzuć go`, podaje powód i hasło, a potem wybiera `Odrzuć wniosek`. Autor nie może odrzucić własnego wniosku.
+
+Odrzucony wniosek zostaje w historii badania razem z powodem, osobą i datą. Dalszy krok zależy od powodu:
+
+- eksport i kopia są prawidłowe: przygotuj nowy wniosek, użyjesz w nim tej samej kopii,
+- powód dotyczy eksportu albo kopii: wybierz `Utwórz nowy eksport`, zapisz go w archiwum i potwierdź kopię od nowa.
+
+Nowy wniosek jest potrzebny także wtedy, gdy autor poprzedniego stracił rolę, szkolenie albo konto. Program nie pozwoli zatwierdzić takiego wniosku, ale pozwoli go odrzucić.
 
 Jeżeli po zatwierdzeniu podsumowania dane się zmieniły i zatwierdzono nowe, eksport wiąże się z tym nowym. Wersja 0.6.0 wiązała go z pierwszym zatwierdzonym. Jeżeli w tej wersji program odrzucił taki eksport, po aktualizacji utwórz nowy.
 

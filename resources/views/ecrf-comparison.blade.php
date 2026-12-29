@@ -9,7 +9,7 @@
         ['Własna marka', 'Tak: ustawienia lub wersja white-label', 'Licencja obejmuje użytek wewnętrzny', 'Po zmianach w kodzie', 'System wspólny dla projektów ABM'],
         ['Język programu', 'Polski', 'Angielski i tłumaczenia przygotowane przez instytucje', 'Angielski i japoński', 'Potwierdź w ABM'],
         ['Technologia', 'PHP 8.4, PostgreSQL 17, Docker', 'PHP 8.1, MySQL lub MariaDB', 'Java 11, Tomcat 9, PostgreSQL', 'Po stronie ABM'],
-        ['Dojrzałość', 'Młody projekt, wersja 0.6.1', 'Ponad 8600 instytucji w 167 krajach', 'Następca OpenClinica 3, rozwijany od 2019 r.', 'Używany w projektach finansowanych przez ABM'],
+        ['Dojrzałość', 'Młody projekt, wersja 0.6.2', 'Ponad 8600 instytucji w 167 krajach', 'Następca OpenClinica 3, rozwijany od 2019 r.', 'Używany w projektach finansowanych przez ABM'],
     ];
     $articleGraph = [
         '@context' => 'https://schema.org',

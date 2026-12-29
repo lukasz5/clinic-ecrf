@@ -98,6 +98,53 @@ class StudyArchivalFromInterfaceTest extends TestCase
         $this->actingAs($this->admin)->get("/studies/{$study->id}/closeout")->assertSee('Zobacz kopię w archiwum');
     }
 
+    public function test_a_wrong_request_is_rejected_and_the_study_is_archived_with_a_new_one(): void
+    {
+        $signer = $this->useArchive();
+        $study = $this->closedStudy();
+        $page = "/studies/{$study->id}/retention";
+        $secret = ['password' => 'secret-pass'];
+        $reject = '#/study-archive-requests/\d+/reject$#';
+        $this->submitForm($this->manager, $page, '#/retention-policies$#')->assertSessionHasNoErrors();
+        $this->submitForm($this->admin, $page, '#/retention-policies/\d+/approve$#', $secret)->assertSessionHasNoErrors();
+        $this->submitForm($this->manager, $page, '#/exports$#')->assertSessionHasNoErrors();
+        $firstCopy = $this->confirmedCopy($page, $signer);
+
+        $this->submitForm($this->manager, $page, '#/archive-requests$#', ['reason' => 'Wniosek z błędnym uzasadnieniem'] + $secret)->assertSessionHasNoErrors();
+        $this->assertFalse($this->hasForm($this->manager, $page, $reject), 'Wniosek odrzuca druga osoba.');
+        $this->submitForm($this->admin, $page, $reject, ['reason' => 'Podano nieprawdziwy powód', 'password' => 'inne-haslo'])
+            ->assertRedirect($page)->assertSessionHasErrors('password');
+        $this->actingAs($this->admin)->get($page)->assertSee('value="Podano nieprawdziwy powód"', false);
+        $this->submitForm($this->admin, $page, $reject, ['reason' => 'Podano nieprawdziwy powód'] + $secret)
+            ->assertRedirect($page)->assertSessionHasNoErrors()->assertSessionHas('status', 'Wniosek o archiwizację odrzucono. Możesz przygotować nowy.');
+
+        // The confirmed copy still counts, so only the request has to be prepared again.
+        $this->travel(2)->minutes();
+        $this->assertNextStep($this->manager, $page, 'przygotuj wniosek o archiwizację');
+        $this->actingAs($this->manager)->get($page)->assertSee('Wniosek o archiwizację został odrzucony')
+            ->assertSee('Podano nieprawdziwy powód')->assertSee(substr($firstCopy->artifact_sha256, 0, 16));
+        $this->submitForm($this->manager, $page, '#/archive-requests$#', ['reason' => 'Wniosek ze złym eksportem'] + $secret)->assertSessionHasNoErrors();
+        $this->actingAs($this->manager)->get($page)->assertDontSee('Wniosek o archiwizację został odrzucony')->assertSee('Odrzucone wnioski (1)');
+        $this->submitForm($this->admin, $page, $reject, ['reason' => 'Eksport trzeba przygotować od nowa'] + $secret)->assertSessionHasNoErrors();
+
+        // A new export replaces the rejected one and goes through every step again.
+        $this->travel(2)->minutes();
+        $this->submitForm($this->manager, $page, '#/exports$#')->assertRedirect($page)->assertSessionHasNoErrors();
+        $this->assertNextStep($this->manager, $page, 'zapisz eksport w archiwum');
+        $secondCopy = $this->confirmedCopy($page, $signer);
+        $this->assertFalse($secondCopy->is($firstCopy));
+        $this->assertNextStep($this->manager, $page, 'przygotuj wniosek o archiwizację');
+        $this->submitForm($this->manager, $page, '#/archive-requests$#', ['reason' => 'Badanie zakończone, kopia potwierdzona'] + $secret)->assertSessionHasNoErrors();
+        $this->submitForm($this->admin, $page, '#/study-archive-requests/\d+/approve$#', ['attestation' => 'Sprawdzono eksport i potwierdzenie archiwum'] + $secret)->assertSessionHasNoErrors();
+
+        $study->refresh();
+        $this->assertSame(StudyStatus::Archived, $study->status);
+        $this->assertSame($secondCopy->id, $study->archiveRequest->archive_checkpoint_id);
+        $screen = $this->actingAs($this->monitor)->get($page)->assertSee('Badanie jest zarchiwizowane')
+            ->assertSee('Odrzucone wnioski (2)')->assertSee('Podano nieprawdziwy powód')->assertSee('Eksport trzeba przygotować od nowa');
+        $this->assertAccessiblePage($screen->getContent());
+    }
+
     public function test_a_copy_made_before_the_closure_is_not_mistaken_for_the_archive(): void
     {
         [$study] = $this->studyReadyForSummary();
@@ -210,6 +257,23 @@ class StudyArchivalFromInterfaceTest extends TestCase
         ]);
 
         return fn (string $document): string => base64_encode(sodium_crypto_sign_detached($document, sodium_crypto_sign_secretkey($keys)));
+    }
+
+    /** Copies the latest export to the archive and records its signed confirmation. */
+    private function confirmedCopy(string $page, Closure $signer): ArchiveCheckpoint
+    {
+        $this->submitForm($this->manager, $page, '#/archive-checkpoints$#')->assertSessionHasNoErrors();
+        $checkpoint = ArchiveCheckpoint::query()->latest('id')->firstOrFail();
+        $entered = ['object_version_id' => 'wersja-1', 'provider_receipt_id' => "ARCH/{$checkpoint->id}"];
+        $document = $this->actingAs($this->admin)->post("/archive-checkpoints/{$checkpoint->id}/receipt-document", $entered + [
+            'worm_provider' => 'archiwum-testowe', 'object_lock_mode' => 'COMPLIANCE', 'retention_until' => $checkpoint->retention_until->format('Y-m-d'),
+        ])->assertOk()->getContent();
+        $this->submitForm($this->admin, $page, "#/archive-checkpoints/{$checkpoint->id}/worm-evidence$#", $entered + [
+            'provider_signature' => $signer($document), 'password' => 'secret-pass',
+        ])->assertSessionHasNoErrors();
+        $this->travel(2)->minutes();
+
+        return $checkpoint->fresh();
     }
 
     /** A closed study; with two summaries, a form was corrected after the first one had been approved. */

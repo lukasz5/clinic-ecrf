@@ -81,7 +81,7 @@ class Hl7GateTest extends TestCase
     {
         $this->getJson('/api/capabilities')
             ->assertOk()
-            ->assertJsonPath('release_stage', 'functional-core-0.6.1-all-profile-technical-candidate-not-qualified-for-live-trials')
+            ->assertJsonPath('release_stage', 'functional-core-0.6.2-all-profile-technical-candidate-not-qualified-for-live-trials')
             ->assertJsonPath('contract_version', 'clinic-capabilities.v1')
             ->assertJsonPath('clinical_data_model', 'clinic-crf.v3')
             ->assertJsonPath('clinical_data_models.default', 'clinic-crf.v3')

@@ -62,7 +62,7 @@ Zamknąć można wyłącznie query rozwiązane. Jeżeli nowe informacje podważa
 
 ## Eskaluj
 
-Wersja 0.6.1 nie ma ekranu do eskalacji, zmiany priorytetu ani wskazania właściciela query. Ekran `Kontrola i eksport danych` pokazuje wiek otwartych query i na tej podstawie zdecydujesz, które wymagają pilnego kontaktu z ośrodkiem. Decyzję o eskalacji zapisz zgodnie z planem zarządzania danymi.
+Wersja 0.6.2 nie ma ekranu do eskalacji, zmiany priorytetu ani wskazania właściciela query. Ekran `Kontrola i eksport danych` pokazuje wiek otwartych query i na tej podstawie zdecydujesz, które wymagają pilnego kontaktu z ośrodkiem. Decyzję o eskalacji zapisz zgodnie z planem zarządzania danymi.
 
 ## Otwórz ponownie
 

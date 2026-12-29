@@ -44,6 +44,19 @@
     <div class="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-slate-700" role="note"><strong>Archiwum nie jest jeszcze ustawione.</strong> Do potwierdzenia kopii potrzebne jest osobne repozytorium z blokadą zmian i klucz, którym podpisuje je osoba prowadząca archiwum. Administrator serwera ustawia je w zmiennych <code>ECRF_ARCHIVE_DISK</code>, <code>ECRF_ARCHIVE_PROVIDER_ID</code> i <code>ECRF_ARCHIVE_RECEIPT_PUBLIC_KEY</code>. Opis jest w podręczniku, na stronie „Retencja, legal hold i archiwizacja”.</div>
     @endif
 
+    @if($rejectedRequests->isNotEmpty() && !$archiveRequest)
+    @php($rejection = $rejectedRequests->first())
+    <div class="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-slate-700" role="note">
+        <div class="font-semibold text-ink">Wniosek o archiwizację został odrzucony</div>
+        <p class="mt-1">{{ $rejection->rejecter?->name }}, {{ $moment($rejection->rejected_at) }}. Powód: {{ $rejection->rejection_reason }}</p>
+        @if($nextStep['key'] === 'request')
+        <p class="mt-3 max-w-3xl">Jeśli eksport i kopia są prawidłowe, przygotuj nowy wniosek. Jeśli powód dotyczy eksportu albo kopii, najpierw utwórz nowy eksport. Jego kopię trzeba będzie zapisać w archiwum i potwierdzić od nowa.</p>
+            @if($latestExport?->status === 'failed')<p class="mt-3 text-red-800" role="status">Ostatni eksport się nie udał. Spróbuj ponownie, a jeśli błąd się powtórzy, przekaż go administratorowi serwera.</p>@endif
+            @if($canExport)<form class="mt-3" method="post" action="{{ route('studies.exports.store', $study) }}">@csrf<button class="btn-secondary" type="submit">Utwórz nowy eksport</button></form>@endif
+        @endif
+    </div>
+    @endif
+
     @if($nextStep['key'] === 'close')
     <div class="mt-5"><a class="btn-secondary" href="{{ route('studies.closeout', $study) }}">Przejdź do zamknięcia badania</a></div>
     @elseif($nextStep['key'] === 'policy')
@@ -69,6 +82,7 @@
             <div><label for="archive-password">Hasło</label><input id="archive-password" name="password" type="password" autocomplete="current-password" required></div>
             <button class="btn-primary self-end" type="submit">Przygotuj wniosek</button>
         </form>
+        <p class="mt-2 text-xs text-slate-600">Wniosek obejmie kopię eksportu z {{ $moment($studyCheckpoint->clinicalExport->completed_at) }}, suma kontrolna <span class="font-mono">{{ substr($studyCheckpoint->artifact_sha256, 0, 16) }}…</span></p>
         @else
         <p class="mt-5 text-sm text-slate-700">Wniosek przygotowuje administrator sponsora albo menedżer danych z zakresem całego badania: {{ $others(null) ?: 'dodaj taką osobę w zespole badania' }}.</p>
         @endif
@@ -78,7 +92,7 @@
         <p class="mt-1 text-slate-700">Wnioskodawca: {{ $archiveRequest->requester?->name }}, {{ $moment($archiveRequest->requested_at) }}. Powód: {{ $archiveRequest->reason }}</p>
         <p class="mt-1 text-xs text-slate-600">Numer wniosku: <span class="break-all font-mono">{{ $archiveRequest->uuid }}</span></p>
         @if($archiveRequest->requested_by === $userId || !$mayDecide || !$canManage)
-        <p class="mt-3 text-slate-700">Wniosek zatwierdza inna uprawniona osoba: {{ $others($archiveRequest->requested_by) ?: 'dodaj ją w zespole badania' }}.</p>
+        <p class="mt-3 text-slate-700">Wniosek zatwierdza albo odrzuca inna uprawniona osoba: {{ $others($archiveRequest->requested_by) ?: 'dodaj ją w zespole badania' }}.</p>
         @else
         <form class="mt-4 grid gap-4 lg:grid-cols-[1.4fr_1fr_auto]" method="post" action="{{ route('study-archive-requests.approve', $archiveRequest) }}">@csrf
             <div><label for="archive-attestation">Oświadczenie po sprawdzeniu eksportu i kopii</label><input id="archive-attestation" name="attestation" value="{{ old('attestation') }}" minlength="20" maxlength="4000" placeholder="Sprawdzono eksport i potwierdzenie archiwum" required></div>
@@ -86,9 +100,28 @@
             <button class="btn-primary self-end" type="submit">Zarchiwizuj badanie</button>
         </form>
         <p class="mt-2 text-xs text-slate-600">Archiwizacji nie można cofnąć.</p>
+        @php($rejecting = old('screen_form') === 'reject')
+        <details class="mt-4 border-t border-amber-200 pt-4" @if($rejecting) open @endif><summary class="cursor-pointer font-semibold text-ink">Wniosek jest błędny? Odrzuć go</summary>
+            <p class="mt-2 max-w-3xl text-slate-700">Odrzucony wniosek zostaje w historii badania. Po odrzuceniu można przygotować nowy.</p>
+            <form class="mt-4 grid gap-4 lg:grid-cols-[1.4fr_1fr_auto]" method="post" action="{{ route('study-archive-requests.reject', $archiveRequest) }}">@csrf<input type="hidden" name="screen_form" value="reject">
+                <div><label for="archive-rejection-reason">Powód odrzucenia</label><input id="archive-rejection-reason" name="reason" value="{{ $rejecting ? old('reason') : '' }}" minlength="10" maxlength="4000" required></div>
+                <div><label for="archive-rejection-password">Hasło</label><input id="archive-rejection-password" name="password" type="password" autocomplete="current-password" required></div>
+                <button class="btn-secondary self-end" type="submit">Odrzuć wniosek</button>
+            </form>
+        </details>
         @endif
     </div>
     @endif
+    @endif
+
+    @if($rejectedRequests->count() > ($archiveRequest ? 0 : 1))
+    <details class="mt-5 border-t border-slate-100 pt-5 text-sm"><summary class="cursor-pointer font-semibold text-ink">Odrzucone wnioski ({{ $rejectedRequests->count() }})</summary>
+        <ul class="mt-3 divide-y divide-slate-100">
+            @foreach($rejectedRequests as $rejection)
+            <li class="py-3"><p>Wniosek: {{ $rejection->requester?->name }}, {{ $moment($rejection->requested_at) }}. {{ $rejection->reason }}</p><p class="mt-1">Odrzucenie: {{ $rejection->rejecter?->name }}, {{ $moment($rejection->rejected_at) }}. {{ $rejection->rejection_reason }}</p><p class="mt-1 text-xs text-slate-600">Numer wniosku: <span class="break-all font-mono">{{ $rejection->uuid }}</span></p></li>
+            @endforeach
+        </ul>
+    </details>
     @endif
 </section>
 
