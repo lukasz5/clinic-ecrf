@@ -4,7 +4,7 @@
 
 Przed konfiguracją uzgodnij kod formularza, cel, wizytę, pola krytyczne, jednostki, słowniki, reguły walidacji oraz osoby odpowiedzialne za przegląd. Kody powinny być trwałe i czytelne, na przykład `VITALS`, `AE` albo `LAB_HEM`.
 
-**Rola:** Administrator sponsora lub Data Manager z możliwością zarządzania formularzami. Osoba publikująca powinna być niezależna od autora, jeżeli wymaga tego konfiguracja środowiska.
+**Rola:** Administrator sponsora lub Data Manager z możliwością zarządzania formularzami. Formularz publikuje inna osoba niż jego autor.
 
 Przygotuj specyfikację przed wejściem do aplikacji:
 
@@ -13,7 +13,7 @@ Przygotuj specyfikację przed wejściem do aplikacji:
 - jednostkę, dopuszczalny zakres oraz listę wartości;
 - zasady wartości brakującej i dat częściowych;
 - reguły pojedynczego pola i bezpieczne reguły między polami;
-- dla `clinic-crf.v3`: definicje grup powtarzalnych i obliczeń serwerowych;
+- dla `clinic-crf.v3`: definicje grup powtarzalnych i obliczeń serwerowych. Wersja 0.5.1 przyjmuje takie definicje, ale nie ma ekranu do wpisywania wierszy grupy;
 - przypadki testowe prawidłowe, graniczne i odrzucane.
 
 ## Utwórz wersję roboczą
@@ -49,7 +49,7 @@ Jeżeli organizacja korzysta z eCRF Studio:
 2. Wyeksportuj pakiet `clinic-crf-package.v1` albo surową definicję JSON.
 3. Na karcie badania wybierz plik w sekcji `Import z bezpłatnego eCRF Studio`.
 4. Opcjonalnie uzupełnij kod, nazwę i wersję, gdy nie wynikają z pakietu.
-5. Wybierz `Importuj draft`.
+5. Wybierz `Importuj wersję roboczą`.
 
 Plik może mieć maksymalnie 2 MB. Import zawsze tworzy draft: serwer ponownie waliduje definicję i oblicza własne SHA-256. Import nie publikuje formularza i nie jest kanałem do przesyłania rzeczywistych danych uczestników.
 
@@ -68,16 +68,16 @@ Zatwierdzenie metadanych powinno być niezależne od osoby przygotowującej wers
 
 1. Porównaj kod, nazwę i numer wersji ze specyfikacją.
 2. Sprawdź wszystkie pola, jednostki, wartości brakujące i słowniki.
-3. Uruchom przypadki testowe, w tym wartości graniczne i niepoprawne.
+3. Uruchom przypadki testowe w eCRF Studio Reader, w tym wartości graniczne i niepoprawne. Clinic eCRF nie ma osobnego ekranu do testowania reguł.
 4. Dla reguł między polami przetestuj oba wyniki warunku.
-5. Dla grup powtarzalnych sprawdź minimum, maksimum, kolejność wierszy, korektę i logiczne usunięcie.
+5. Jeżeli definicja zawiera grupy powtarzalne, ustal przed publikacją, jak zespół wprowadzi wiersze. Program nie ma do tego ekranu w wersji 0.5.1.
 6. Dla pól pochodnych sprawdź wynik obliczenia serwerowego i zaokrąglenie.
 7. Potwierdź zgodność z harmonogramem, eksportem i mapowaniami integracyjnymi.
-8. Druga osoba wybiera `Opublikuj`.
+8. Druga osoba otwiera `Przejrzyj definicję` i wybiera `Opublikuj`.
 
 **Rezultat:** formularz ma status `Opublikowany`, definicja staje się niezmienna, a jej SHA-256 jest używane w instancjach, podpisach i eksporcie.
 
-Autor nie może opublikować własnej wersji, gdy niezależne zatwierdzenie jest wymagane. Niezgodność ponownie obliczonego SHA-256 blokuje publikację.
+Autor nie opublikuje własnej wersji. Program odpowiada wtedy: `Publikacja wymaga niezależnej drugiej osoby.` Niezgodność ponownie obliczonego SHA-256 blokuje publikację.
 
 ## Dodaj formularz do harmonogramu
 
@@ -89,7 +89,7 @@ Do harmonogramu można przypisać tylko wersję opublikowaną. Dzień odniesieni
 
 | Status | Znaczenie |
 | --- | --- |
-| Nie rozpoczęto | Formularz oczekuje na dane |
+| Nierozpoczęty | Formularz oczekuje na dane |
 | W toku | Dane zostały zapisane częściowo |
 | Ukończony | Użytkownik zakończył wprowadzanie |
 | Podpisany | Wymagany podpis został złożony |

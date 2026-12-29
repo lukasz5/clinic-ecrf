@@ -80,7 +80,7 @@ jobs:
           test -f storage/app/public-site/studio/reader/index.html
           test -f storage/app/public-site/release.json
           test -f storage/app/public-site/sitemap.xml
-          grep -Fq '<loc>https://clinic.strefaankiet.pl/</loc>' storage/app/public-site/sitemap.xml
+          grep -Fq '<loc>https://clinic.strefaankiet.pl/</loc><lastmod>' storage/app/public-site/sitemap.xml
           grep -Fq '<loc>https://clinic.strefaankiet.pl/samouczki</loc>' storage/app/public-site/sitemap.xml
           ! grep -Fq '/studio/' storage/app/public-site/sitemap.xml
           grep -Fxq 'Sitemap: https://clinic.strefaankiet.pl/sitemap.xml' storage/app/public-site/robots.txt
@@ -90,6 +90,7 @@ jobs:
           grep -Fq 'id="wycena"' storage/app/public-site/white-label/index.html
           test -f storage/app/public-site/ecrf-co-to-jest/index.html
           test -f storage/app/public-site/porownanie-systemow-ecrf/index.html
+          test -f storage/app/public-site/ile-kosztuje-ecrf/index.html
           test -f storage/app/public-site/llms.txt
           test -f storage/app/public-site/images/marketing/og-clinic-ecrf.png
           grep -Fq '<loc>https://clinic.strefaankiet.pl/white-label</loc>' storage/app/public-site/sitemap.xml
@@ -107,6 +108,19 @@ jobs:
           ! grep -Fq 'studio.clinic.strefaankiet.pl' storage/app/public-site/index.html
           ! grep -Fq 'reader.clinic.strefaankiet.pl' storage/app/public-site/index.html
           grep -Fq '"release": "${{ github.sha }}"' storage/app/public-site/release.json
+          test -f storage/app/public-site/blog/index.html
+          test -f storage/app/public-site/blog/feed.xml
+          grep -Fq '<loc>https://clinic.strefaankiet.pl/blog</loc>' storage/app/public-site/sitemap.xml
+          test -z "$(grep -rlF 'name="marketing-analytics"' storage/app/public-site/blog)"
+          states=storage/app/public-site-states
+          articles="$(find "$states/states" -mindepth 1 -maxdepth 1 -type d | wc -l)"
+          last="$(printf '%02d' "$articles")"
+          test "$(find storage/app/public-site/blog -mindepth 1 -type d | wc -l)" -eq 1
+          test "$(find "$states/states/01/blog" -mindepth 1 -type d | wc -l)" -eq 1
+          test "$(find "$states/states/$last/blog" -mindepth 1 -type d | wc -l)" -eq "$articles"
+          test -z "$(grep -rlF '<?php' "$states/states")"
+          grep -Fq 'map $time_iso8601 $clinic_site_state {' "$states/site-state.conf"
+          grep -Fq "default \"$last\";" "$states/site-state.conf"
 
       - name: Validate public deployment contracts
         run: |
@@ -120,6 +134,8 @@ jobs:
           grep -Fq '~^/(?:index\.html)?(?:\?.*)?$' docker/nginx/public.conf
           grep -Fq 'https://www.googletagmanager.com' docker/nginx/public.conf
           grep -Fq 'https://region1.google-analytics.com' docker/nginx/public.conf
+          grep -Fq 'root /usr/share/nginx/states/$clinic_site_state;' docker/nginx/public.conf
+          grep -Fq 'RUN nginx -t' Dockerfile
 
   image:
     name: Build, scan and sign immutable public image

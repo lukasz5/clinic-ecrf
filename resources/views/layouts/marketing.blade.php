@@ -5,19 +5,23 @@
         && strtolower(request()->getHost()) === $marketingAnalyticsHost
         && preg_match('/^G-[A-Z0-9]+$/', $marketingAnalyticsId) === 1;
     $canonical = request()->routeIs('landing') ? url('/').'/' : url()->current();
-    $organizationId = url('/').'/#organizacja';
+    $organizationId = config('marketing.publisher.organization_id');
+    $founderId = config('marketing.publisher.founder_id');
+    $updatedAt = config('marketing.updated_at.'.request()->route()?->getName());
     $siteGraph = [
         '@context' => 'https://schema.org',
         '@graph' => [
             [
                 '@type' => 'Organization',
                 '@id' => $organizationId,
-                'name' => 'StrefaBadań',
+                'name' => 'Strefabadań.pl',
+                'alternateName' => 'StrefaBadań',
                 'legalName' => 'Strefabadań.pl Łukasz Szemiako',
-                'url' => 'https://strefabadan.pl',
+                'url' => 'https://strefabadan.pl/',
                 'logo' => asset('favicon-512.png'),
                 'email' => 'info@strefabadan.pl',
                 'telephone' => '+48 512 303 100',
+                'taxID' => '9571090805',
                 'address' => [
                     '@type' => 'PostalAddress',
                     'streetAddress' => 'Wały Jagiellońskie 28/30, lok. 2',
@@ -25,11 +29,21 @@
                     'addressLocality' => 'Gdańsk',
                     'addressCountry' => 'PL',
                 ],
+                'founder' => ['@id' => $founderId],
                 'sameAs' => [
                     'https://www.facebook.com/strefabadan',
                     'https://www.instagram.com/strefabadan/',
                     'https://x.com/strefabadan',
+                    'https://www.youtube.com/channel/UCq3-EYxWvpS5EkbVEAT4thw',
                 ],
+            ],
+            [
+                '@type' => 'Person',
+                '@id' => $founderId,
+                'name' => 'Łukasz Szemiako',
+                'url' => 'https://lukasz.szemiako.pl/',
+                'sameAs' => ['https://www.linkedin.com/in/%C5%82ukasz-szemiako-b0a0b2309'],
+                'worksFor' => ['@id' => $organizationId],
             ],
             [
                 '@type' => 'WebSite',
@@ -41,6 +55,18 @@
             ],
         ],
     ];
+    if ($updatedAt) {
+        $siteGraph['@graph'][] = [
+            '@type' => 'WebPage',
+            '@id' => $canonical.'#strona',
+            'url' => $canonical,
+            'name' => html_entity_decode($__env->yieldContent('title'), ENT_QUOTES | ENT_HTML5),
+            'inLanguage' => 'pl-PL',
+            'dateModified' => $updatedAt,
+            'isPartOf' => ['@id' => url('/').'/#witryna'],
+            'publisher' => ['@id' => $organizationId],
+        ];
+    }
 @endphp
 <!doctype html>
 <html lang="pl">

@@ -5,6 +5,13 @@ ośrodki, wizyty, formularze, zapytania do danych, podpisy, blokada bazy i ekspo
 Instalujesz go na własnym serwerze. Strona projektu:
 [clinic.strefaankiet.pl](https://clinic.strefaankiet.pl).
 
+**In English:** Clinic eCRF is an open source (AGPL-3.0) eCRF/EDC system for clinical
+trials. You host it yourself on PHP 8.4 and PostgreSQL. It covers study protocol, sites,
+visits, versioned forms, queries, signatures, database lock and export to CSV and
+CDISC ODM-XML 1.3.2, and it receives HL7 v2 and FHIR R4 messages for review. The user
+interface is in Polish. Version 0.5.1 is a technical candidate: each study needs its own
+validation before real data is collected.
+
 Repozytorium ma własny runtime, bazę, klucze, testy, CI i proces wydania. Docelowa
 integracja ze StrefąAnkiet będzie używać wyłącznie wersjonowanego API/OIDC/zdarzeń;
 adaptery Core/OIDC pozostają planowane. Nakładka nie współdzieli tabel `surveys`,

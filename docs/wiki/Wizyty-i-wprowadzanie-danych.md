@@ -2,11 +2,11 @@
 
 ## Utwórz wizytę
 
-W karcie uczestnika wybierz `Nowa wizyta` i podaj kod, nazwę, kolejność oraz planowaną datę. Gdy wizyta wynika z harmonogramu protokołu, użyj zgodnego kodu i okna czasowego.
+Po włączeniu uczestnika system tworzy wizyty i formularze z aktywnego harmonogramu. Tych wizyt nie dodajesz ręcznie.
 
-Po włączeniu uczestnika system może automatycznie utworzyć oczekiwane wizyty i formularze z aktywnego harmonogramu. Przed dodaniem ręcznej wizyty sprawdź, czy pozycja już nie istnieje. Ręcznej wizyty używaj dla zdarzenia dozwolonego protokołem albo udokumentowanego procesu poza harmonogramem.
+Wizytę nieplanowaną dodaj na karcie uczestnika w sekcji `Wizyta poza harmonogramem`. Podaj kod, kolejność, nazwę, planowaną datę i powód, a potem wybierz `Dodaj wizytę`. Używaj jej dla zdarzenia dozwolonego protokołem albo udokumentowanego procesu.
 
-Status wizyty prowadź zgodnie z faktycznym przebiegiem, na przykład planowana, rozpoczęta, zakończona albo pominięta. Przy odstępstwie od okna wizyty zarejestruj odchylenie zgodnie z SOP.
+Status wizyty prowadź zgodnie z faktycznym przebiegiem: `Zaplanowana`, `Rozpoczęta`, `Zakończona`, `Pominięta` albo `Niewykonana`. Przy odstępstwie od okna wizyty zarejestruj odchylenie zgodnie z SOP.
 
 ### Zmień status wizyty
 
@@ -20,9 +20,9 @@ System nie pozwala cofnąć statusu dowolnie. Jeżeli zmiana wynika z błędu, z
 
 ## Dodaj formularz do wizyty
 
-Wybierz opublikowaną wersję formularza przypisaną do harmonogramu. Instancja formularza zostaje powiązana z uczestnikiem, wizytą, wersją CRF i bieżącą rewizją danych.
+Na liście `Przypisz CRF` wybierz opublikowaną wersję formularza i użyj `Dodaj`. Instancja formularza zostaje powiązana z uczestnikiem, wizytą, wersją CRF i bieżącą rewizją danych.
 
-Jeżeli formularz został utworzony automatycznie, nie dodawaj duplikatu. Lista `Przypisz CRF` zawiera opublikowane wersje dostępne w badaniu, lecz wybór wersji powinien wynikać z aktywnego zestawu konfiguracji i harmonogramu.
+Jeżeli formularz został utworzony automatycznie, nie dodawaj duplikatu. Lista zawiera opublikowane wersje dostępne w badaniu, lecz wybór wersji powinien wynikać z aktywnego zestawu konfiguracji i harmonogramu.
 
 ## Wprowadź dane
 
@@ -31,7 +31,7 @@ Jeżeli formularz został utworzony automatycznie, nie dodawaj duplikatu. Lista 
 3. Używaj jednostek widocznych przy polach.
 4. Dla wartości brakującej wybierz właściwą przyczynę.
 5. Popraw komunikaty reguł walidacji.
-6. Zapisz formularz.
+6. Wybierz `Zapisz dane`.
 7. Sprawdź komunikat potwierdzający i numer rewizji.
 
 **Warunki wstępne:** badanie i uczestnik pozwalają na zbieranie danych, nie ma aktywnego soft freeze dla danego zakresu, użytkownik ma prawo zapisu i aktualne szkolenie, a formularz nie jest podpisany ani zablokowany.
@@ -40,15 +40,9 @@ Jeżeli formularz został utworzony automatycznie, nie dodawaj duplikatu. Lista 
 
 ## Grupy powtarzalne
 
-Jeżeli formularz `clinic-crf.v3` zawiera grupę powtarzalną, na przykład leki, zdarzenia albo pomiary:
+Definicja `clinic-crf.v3` może zawierać grupę powtarzalną, na przykład leki, zdarzenia albo pomiary. Wersja 0.5.1 nie ma ekranu do dodawania ani poprawiania wierszy takiej grupy. Obsługuje je wyłącznie strona serwera, która pilnuje limitu wierszy, powodu korekty i historii.
 
-1. Dodaj wiersz przyciskiem dostępnym przy grupie.
-2. Uzupełnij wszystkie wymagane pola wiersza.
-3. Zapisz i sprawdź numer rewizji oraz identyfikator wiersza.
-4. Korektę istniejącego wiersza wykonaj z powodem zmiany.
-5. Usunięcie jest logiczne: wiersz pozostaje w historii jako wycofany, a nie znika z audit trail.
-
-Limity minimalnej i maksymalnej liczby wierszy są częścią opublikowanej definicji. System odrzuca wiersz poza schematem, duplikat identyfikatora, przekroczenie limitu lub zmianę danych niezgodną z oczekiwaną rewizją.
+Do czasu dodania ekranu zaplanuj stałą liczbę pól w formularzu v2, na przykład trzy zestawy pól na leki towarzyszące, albo osobną wizytę lub formularz dla każdego powtórzenia.
 
 ## Popraw zapisaną wartość
 
@@ -64,7 +58,7 @@ Reguły mogą odrzucić nieprawidłową strukturę, zapisać błąd wymagający 
 
 ## Ukończ formularz
 
-Po uzupełnieniu danych wybierz `Ukończ`. Przed zakończeniem sprawdź:
+Po uzupełnieniu danych wybierz `Zakończ po sprawdzeniu poprawności`. Wcześniej sprawdź:
 
 - kompletność pól wymaganych,
 - komunikaty walidacji,
@@ -74,11 +68,11 @@ Po uzupełnieniu danych wybierz `Ukończ`. Przed zakończeniem sprawdź:
 
 Ukończenie przygotowuje formularz do przeglądu, podpisu i blokady.
 
-Wybranie `Zakończ po sprawdzeniu poprawności` jest możliwe dopiero po przejściu wymaganych walidacji. Ukończenie nie jest podpisem i nie blokuje danych; są to osobne działania z osobnymi rolami.
+Program odmówi ukończenia, jeżeli formularz nie przechodzi wymaganych walidacji. Ukończenie nie jest podpisem i nie blokuje danych; są to osobne działania z osobnymi rolami.
 
 ## Stan po zmianie danych
 
-Korekta po przeglądzie może unieważnić wcześniejsze SDV, SDR lub podpisy zgodnie z regułami procesu. Panel `Kontrola danych` pokaże zadanie wymagające ponownego działania.
+Korekta po przeglądzie może unieważnić wcześniejsze SDV, SDR lub podpisy zgodnie z regułami procesu. Ekran `Kontrola i eksport danych` pokaże zadanie wymagające ponownego działania.
 
 ## Blokady ochronne
 

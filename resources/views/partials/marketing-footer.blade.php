@@ -1,4 +1,5 @@
 @php($repositoryUrl = (string) config('marketing.open_source.repository_url'))
+@php($updatedAt = config('marketing.updated_at.'.request()->route()?->getName()))
 <footer class="band-ice border-t border-line">
     <div class="wrap grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.2fr]">
         <div>
@@ -20,8 +21,12 @@
         <nav class="small grid content-start gap-1" aria-label="Wiedza">
             <p class="mb-1 font-semibold text-ink">Wiedza</p>
             <a class="py-1 hover:text-teal" href="{{ route('ecrf-guide') }}">eCRF: co to jest</a>
+            <a class="py-1 hover:text-teal" href="{{ route('ecrf-pricing') }}">Ile kosztuje eCRF</a>
             <a class="py-1 hover:text-teal" href="{{ route('ecrf-comparison') }}">Porównanie systemów</a>
             <a class="py-1 hover:text-teal" href="{{ route('tutorials') }}">Samouczki</a>
+            @if (app(\App\Services\Marketing\Blog::class)->isAvailable())
+                <a class="py-1 hover:text-teal" href="{{ route('blog.index') }}">Blog o eCRF</a>
+            @endif
             <a class="py-1 hover:text-teal" href="https://strefaankiet.pl/">StrefaAnkiet</a>
             <a class="py-1 hover:text-teal" href="https://strefabadan.pl">StrefaBadań</a>
         </nav>
@@ -40,6 +45,9 @@
     <div class="border-t border-line">
         <div class="wrap small flex flex-col gap-3 py-5 md:flex-row md:items-center md:justify-between">
             <p>© {{ now()->year }} Strefabadań.pl</p>
+            @if ($updatedAt)
+                <p>Treść strony z <time datetime="{{ $updatedAt }}">{{ \Illuminate\Support\Carbon::parse($updatedAt)->locale('pl')->translatedFormat('j F Y') }}</time></p>
+            @endif
             <nav class="flex flex-wrap gap-x-5 gap-y-1" aria-label="Dokumenty prawne">
                 <a class="py-1 hover:text-teal" href="/legal/terms">Regulamin</a>
                 <a class="py-1 hover:text-teal" href="/legal/privacy">Prywatność</a>

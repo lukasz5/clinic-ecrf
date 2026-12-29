@@ -13,20 +13,21 @@ W karcie badania wybierz aktywny ośrodek i utwórz rekord uczestnika. Użyj kod
 5. Uzupełnij miesiąc i rok urodzenia oraz płeć przy urodzeniu wyłącznie wtedy, gdy przewiduje to zatwierdzony model danych.
 6. Wybierz `Zarejestruj uczestnika`.
 
-**Rezultat:** system otwiera kartę pseudonimowego uczestnika ze statusem `Screening` i zapisuje czas, ośrodek oraz twórcę rekordu.
+**Rezultat:** system otwiera kartę pseudonimowego uczestnika ze statusem `Po screeningu` i zapisuje czas, ośrodek oraz twórcę rekordu.
 
 ## Przeprowadź screening
 
-Nowy uczestnik otrzymuje status `Screening`. Zespół rejestruje ocenę kryteriów kwalifikacji i dowody wymagane protokołem. Każda ocena wskazuje wersję kryteriów, wynik, osobę oraz czas.
+Nowy uczestnik otrzymuje status `Po screeningu`. Zespół rejestruje ocenę kryteriów kwalifikacji i dowody wymagane protokołem. Każda ocena wskazuje wersję kryteriów, wynik, osobę oraz czas.
 
 Możliwe dalsze statusy obejmują:
 
-- niespełnienie kryteriów,
-- włączenie do badania,
-- randomizację, gdy proces został skonfigurowany,
-- aktywny udział,
-- wycofanie,
-- zakończenie.
+- `Niezakwalifikowany`,
+- `Włączony`,
+- `Aktywny`,
+- `Wycofany`,
+- `Ukończony`.
+
+Status `Po randomizacji` istnieje w programie, ale wersja 0.5.1 nie ma ekranu randomizacji.
 
 ### Zapisz ocenę kwalifikacji
 
@@ -63,7 +64,7 @@ Aktywna zgoda główna jest warunkiem włączenia uczestnika. Wycofanie zgody ur
 
 1. Na karcie uczestnika przejdź do `Świadoma zgoda` → `Zapisz decyzję`.
 2. Wybierz zatwierdzoną wersję dokumentu właściwą dla uczestnika.
-3. Wskaż decyzję: udzielona, odmowa albo wycofanie.
+3. Wskaż decyzję: `Zgoda udzielona`, `Odmowa` albo `Wycofanie`.
 4. Wskaż metodę: papier, elektroniczna albo w obecności świadka.
 5. Uzupełnij datę decyzji i moment obowiązywania.
 6. Uwagi wpisuj tylko wtedy, gdy są potrzebne; pole jest szyfrowane, ale nadal podlega zasadzie minimalizacji.
@@ -71,11 +72,11 @@ Aktywna zgoda główna jest warunkiem włączenia uczestnika. Wycofanie zgody ur
 
 **Rezultat:** powstaje nowe zdarzenie powiązane z wersją, SHA-256 dokumentu, metodą, czasem i osobą rejestrującą. Poprzednia decyzja pozostaje w historii. Wycofanie głównej zgody uczestnika aktywnego lub włączonego zmienia jego status na wycofany.
 
-System odmówi zapisu dokumentu, który nie obowiązywał w chwili decyzji albo nie jest bieżący dla kraju, języka, ośrodka i aktywnego zestawu konfiguracji.
+System odmówi zapisu dokumentu, który nie był jeszcze zatwierdzony lub nie obowiązywał w chwili decyzji albo nie jest bieżący dla kraju, języka, ośrodka i aktywnego zestawu konfiguracji.
 
 ## Potwierdź kwalifikację i włączenie
 
-Przed wyborem `Włącz uczestnika` sprawdź:
+Przed wyborem `Włącz do badania` sprawdź:
 
 - aktywną wersję głównej zgody,
 - komplet ocen kryteriów,
@@ -85,7 +86,7 @@ Przed wyborem `Włącz uczestnika` sprawdź:
 
 System zapisuje decyzję i osobę wykonującą operację w historii działań.
 
-Wybierz `Włącz uczestnika` dopiero po rzeczywistym spełnieniu warunków. Przy włączeniu system materializuje zaplanowane wizyty i formularze z aktywnego harmonogramu. Późniejsza publikacja nowej wersji CRF nie zmienia automatycznie utworzonych instancji.
+Wybierz `Włącz do badania` dopiero po rzeczywistym spełnieniu warunków. Przy włączeniu system materializuje zaplanowane wizyty i formularze z aktywnego harmonogramu. Późniejsza publikacja nowej wersji CRF nie zmienia automatycznie utworzonych instancji.
 
 Po włączeniu wybór `Rozpocznij udział` przenosi uczestnika do statusu aktywnego. `Zakończ udział` jest dozwolone dopiero wtedy, gdy wszystkie formularze są zablokowane, a query otwarte lub odpowiedziane zostały rozstrzygnięte.
 
@@ -95,7 +96,7 @@ Poprawka protokołu może utworzyć zadanie ponownej zgody. Zadanie wskazuje ucz
 
 Otwarte, przeterminowane albo odrzucone zadanie ponownej zgody może działać fail-closed i zablokować dalsze zbieranie danych. Aby zakończyć zadanie:
 
-1. Otwórz uczestnika z listy `Ponowne zgody uczestników` w `Profil A`.
+1. Otwórz uczestnika z listy `Ponowne zgody uczestników` na ekranie `Zmiany protokołu i nadzór`.
 2. Przeprowadź proces zgody poza systemem zgodnie z zatwierdzonym ICF i SOP.
 3. Na karcie uczestnika zapisz nową decyzję, wybierając dokument wskazany w zadaniu.
 4. Sprawdź, czy status zadania został zaktualizowany.

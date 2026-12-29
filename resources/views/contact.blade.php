@@ -4,9 +4,10 @@
     $contactGraph = [
         '@context' => 'https://schema.org',
         '@type' => 'ContactPage',
+        '@id' => route('contact').'#strona',
         'name' => 'Kontakt z zespołem Clinic eCRF',
         'url' => route('contact'),
-        'mainEntity' => ['@id' => url('/').'/#organizacja'],
+        'mainEntity' => ['@id' => config('marketing.publisher.organization_id')],
     ];
 @endphp
 

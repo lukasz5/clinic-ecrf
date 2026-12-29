@@ -11,7 +11,7 @@ Każdy proces ma cztery elementy:
 - **rezultat**: stan, który powinien być widoczny po poprawnym zapisie;
 - **blokady ochronne**: sytuacje, w których system celowo odmawia operacji.
 
-Nazwy ekranów i przycisków zapisano tak, jak są widoczne w aplikacji. Jeżeli element nie jest widoczny, najpierw sprawdź rolę, zakres ośrodka, ważność szkolenia i bieżący status rekordu. Nie próbuj omijać komunikatu przez użycie innego konta albo przesyłanie danych poza zatwierdzonym kanałem.
+Nazwy ekranów i przycisków zapisano tak, jak są widoczne w aplikacji. Podręcznik używa też skrótów z codziennej pracy: query to `Zapytania do danych`, a Data Manager to rola `Menedżer danych`. Jeżeli element nie jest widoczny, najpierw sprawdź rolę, zakres ośrodka, ważność szkolenia i bieżący status rekordu. Nie próbuj omijać komunikatu przez użycie innego konta albo przesyłanie danych poza zatwierdzonym kanałem.
 
 ## Ścieżki według roli
 
@@ -56,7 +56,21 @@ Rozpocznij od [Role i uprawnienia](Role-i-uprawnienia), a następnie przejdź do
 | Zbieranie danych | Wizyty, CRF, korekty z powodem | Rewizje danych i historia zmian |
 | Kontrola jakości | Reguły, query, SDV/SDR, podpisy | Dane gotowe do blokady |
 | Zmiana kontrolowana | Poprawka, re-consent, odchylenie | Udokumentowana analiza wpływu i działania |
-| Zamknięcie | Soft freeze, database lock, eksport | Kontrolowany, sprawdzalny stan końcowy |
+| Zamknięcie | Wstrzymanie zmian, blokada formularzy, eksport, blokada bazy | Kontrolowany, sprawdzalny stan końcowy. Blokada bazy wymaga podsumowania, które nie ma ekranu w wersji 0.5.1 |
+
+## Funkcje bez ekranu
+
+W wersji 0.5.1 program ma te funkcje po stronie serwera, ale nie ma dla nich formularzy ani przycisków. Zanim uwzględnisz je w planie badania, uzgodnij z administratorem środowiska, kto i w jaki sposób je obsłuży.
+
+| Funkcja | Co działa na ekranach | Czego brakuje |
+| --- | --- | --- |
+| Grupy powtarzalne `clinic-crf.v3` | Zapis i publikacja definicji | Dodawanie i korekta wierszy w formularzu uczestnika |
+| Podsumowanie zamknięcia badania | Przycisk `Zablokuj bazę` i jego kontrole | Przygotowanie i zatwierdzenie podsumowania. Bez niego program odmawia blokady bazy, a dalsze etapy, czyli zamknięcie i archiwizacja badania, od niej zależą |
+| Query | Pytanie, odpowiedź, rozstrzygnięcie, zamknięcie, ponowne otwarcie | Priorytet, termin, osoba odpowiedzialna i eskalacja |
+| PV, E2B(R3), produkt badany, wyroby i IVD | Wybór profilu, dodatkowe uprawnienia, listy tylko do odczytu | Zakładanie i prowadzenie spraw, wydania, odślepienie, rejestracja wyrobów i próbek |
+| Dowody eConsent i ePRO | Decyzje o zgodzie zapisywane przez ośrodek | Przegląd dowodów przesłanych z zewnętrznej aplikacji |
+| Połączenia z laboratorium lub szpitalem | Mapowania, lista wiadomości, zastosowanie albo odrzucenie | Założenie połączenia, które administrator tworzy poleceniem na serwerze |
+| Historia działań | Pobranie pliku JSON i sprawdzenie integralności | Przeglądanie i filtrowanie wpisów |
 
 ## Zasady obowiązujące każdego użytkownika
 

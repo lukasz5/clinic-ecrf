@@ -2,6 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Services\Marketing\Blog;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\URL;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -11,6 +15,7 @@ class PublicLandingPageTest extends TestCase
         '/',
         '/white-label',
         '/ecrf-co-to-jest',
+        '/ile-kosztuje-ecrf',
         '/porownanie-systemow-ecrf',
         '/samouczki',
         '/kontakt',
@@ -39,6 +44,7 @@ class PublicLandingPageTest extends TestCase
             route('white-label'),
             route('white-label').'#wycena',
             route('ecrf-guide'),
+            route('ecrf-pricing'),
             route('ecrf-comparison'),
             route('tutorials'),
             route('contact'),
@@ -58,6 +64,10 @@ class PublicLandingPageTest extends TestCase
             '/legal/dpa',
             '/legal/support-sla',
         ];
+
+        if (app(Blog::class)->isAvailable()) {
+            $expected[] = route('blog.index');
+        }
 
         sort($actual);
         sort($expected);
@@ -183,6 +193,122 @@ class PublicLandingPageTest extends TestCase
         return array_combine(self::MARKETING_PAGES, array_map(static fn (string $path): array => [$path], self::MARKETING_PAGES));
     }
 
+    #[DataProvider('marketingPages')]
+    public function test_marketing_page_names_one_publisher_and_shows_its_date(string $path): void
+    {
+        $html = (string) $this->get($path)->assertOk()->getContent();
+        $updatedAt = config('marketing.updated_at.'.request()->route()->getName());
+        $nodes = $this->structuredData($html);
+        $byId = [];
+        foreach ($nodes as $node) {
+            $byId[$node['@id'] ?? ''][] = $node;
+        }
+
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', (string) $updatedAt);
+        $this->assertLessThanOrEqual(now()->toDateString(), $updatedAt);
+        $this->assertStringContainsString('<time datetime="'.$updatedAt.'">', $html);
+
+        $this->assertArrayHasKey('https://strefabadan.pl/#organization', $byId);
+        $this->assertArrayHasKey('https://lukasz.szemiako.pl/#person', $byId);
+        $this->assertStringNotContainsString('#organizacja', $html);
+        $this->assertStringNotContainsString('FAQPage', $html);
+
+        $page = url('/').($path === '/' ? '/' : $path);
+        $this->assertSame($updatedAt, collect($byId[$page.'#strona'])->pluck('dateModified')->filter()->first());
+        foreach ($nodes as $node) {
+            if (isset($node['dateModified'])) {
+                $this->assertSame($updatedAt, $node['dateModified']);
+            }
+        }
+    }
+
+    public function test_landing_defines_the_program_and_lists_checkable_facts(): void
+    {
+        $version = config('marketing.open_source.version');
+
+        $this->get('/')
+            ->assertSee('Clinic eCRF to program do zbierania danych w badaniach klinicznych.')
+            ->assertSeeInOrder(['Clinic eCRF w skrócie', 'AGPL-3.0, 0 zł', $version.', kandydat techniczny', 'CDISC ODM-XML 1.3.2'])
+            ->assertSee('Czy Clinic eCRF jest zwalidowany?')
+            ->assertSee('Kto tworzy Clinic eCRF?');
+    }
+
+    public function test_pricing_page_gives_prices_with_a_source_and_a_date(): void
+    {
+        $html = (string) $this->get('/ile-kosztuje-ecrf')
+            ->assertOk()
+            ->assertSee('Licencja może kosztować 0 zł albo kilka tysięcy dolarów miesięcznie')
+            ->assertSee('ceny sprawdzone 29 grudnia 2026')
+            ->assertSee('Clinic eCRF to nasz program.')
+            ->getContent();
+
+        $links = $this->links($html);
+        foreach ([
+            'https://github.com/reliatec-gmbh/LibreClinica',
+            'https://projectredcap.org/about/faq/',
+            'https://www.openclinica.com/pricing/',
+            'https://www.castoredc.com/pricing/',
+            'https://www.abm.gov.pl/download/1/9141/RegulaminKonkursu-NBK25sig.pdf',
+            route('ecrf-comparison'),
+            route('white-label').'#wycena',
+        ] as $source) {
+            $this->assertContains($source, $links);
+        }
+    }
+
+    public function test_comparison_and_guide_answer_the_question_before_the_details(): void
+    {
+        $this->get('/porownanie-systemow-ecrf')
+            ->assertSeeInOrder(['</h1>', 'To zależy, kto prowadzi badanie.', '<table', 'Szukasz alternatywy dla REDCap?'], false)
+            ->assertSee('https://projectredcap.org/join/termsofuse/', false);
+
+        $this->get('/ecrf-co-to-jest')
+            ->assertSeeInOrder(['id="roznice"', 'eCRF to formularze, a EDC to system, w którym te formularze działają.', 'id="inne-systemy"', 'ePRO', 'LIMS', 'CTMS', 'eTMF'], false);
+    }
+
+    public function test_public_site_export_dates_every_page_in_the_sitemap(): void
+    {
+        if (! is_dir(public_path('build'))) {
+            $this->markTestSkipped('Eksport strony wymaga zbudowanych zasobów (npm run build).');
+        }
+
+        config(['app.url' => 'https://clinic.strefaankiet.pl']);
+        URL::forceRootUrl('https://clinic.strefaankiet.pl');
+        $output = 'storage/framework/testing/public-site-'.getmypid();
+        $directory = base_path($output);
+
+        try {
+            $this->artisan('clinic:build-public-site', ['--output' => $output])->assertSuccessful();
+
+            $sitemap = simplexml_load_string((string) File::get($directory.'/sitemap.xml'));
+            $dates = [];
+            foreach ($sitemap->url as $url) {
+                $path = (string) parse_url((string) $url->loc, PHP_URL_PATH) ?: '/';
+                $this->assertNotSame('', (string) $url->lastmod, $path);
+
+                // Daty artykułów pochodzą z harmonogramu bloga i sprawdza je BlogTest.
+                if ($path !== '/blog' && ! str_starts_with($path, '/blog/')) {
+                    $dates[$path] = (string) $url->lastmod;
+                }
+            }
+
+            $expected = [];
+            foreach (self::MARKETING_PAGES as $path) {
+                $route = app('router')->getRoutes()->match(Request::create($path));
+                $expected[$path] = config('marketing.updated_at.'.$route->getName());
+            }
+            ksort($dates);
+            ksort($expected);
+
+            $this->assertSame($expected, $dates);
+            $this->assertFileExists($directory.'/ile-kosztuje-ecrf/index.html');
+            $this->assertStringContainsString('/ile-kosztuje-ecrf', (string) File::get($directory.'/llms.txt'));
+        } finally {
+            File::deleteDirectory($directory);
+            File::deleteDirectory($directory.'-states');
+        }
+    }
+
     public function test_social_image_has_the_declared_size(): void
     {
         $this->assertSame([1200, 630], array_slice((array) getimagesize(public_path('images/marketing/og-clinic-ecrf.png')), 0, 2));
@@ -274,6 +400,19 @@ class PublicLandingPageTest extends TestCase
         foreach ([...array_diff(self::MARKETING_PAGES, ['/']), '/legal/terms', '/legal/privacy', '/legal/dpa'] as $path) {
             $this->get($path)->assertNotFound();
         }
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function structuredData(string $html): array
+    {
+        preg_match_all('/<script type="application\/ld\+json">(.*?)<\/script>/s', $html, $blocks);
+        $nodes = [];
+        foreach ($blocks[1] as $block) {
+            $graph = json_decode($block, true, flags: JSON_THROW_ON_ERROR);
+            array_push($nodes, ...($graph['@graph'] ?? [$graph]));
+        }
+
+        return $nodes;
     }
 
     /** @return list<string> */

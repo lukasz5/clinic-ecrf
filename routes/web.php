@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuditTrailController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BlogController;
 use App\Http\Controllers\ConsentDocumentController;
 use App\Http\Controllers\CrfFormController;
 use App\Http\Controllers\CrfFormInstanceController;
@@ -41,9 +42,13 @@ Route::middleware(EnsurePublicMarketingSite::class)->group(function (): void {
     Route::view('/', 'landing')->name('landing');
     Route::view('/white-label', 'white-label')->name('white-label');
     Route::view('/ecrf-co-to-jest', 'ecrf-guide')->name('ecrf-guide');
+    Route::view('/ile-kosztuje-ecrf', 'ecrf-pricing')->name('ecrf-pricing');
     Route::view('/porownanie-systemow-ecrf', 'ecrf-comparison')->name('ecrf-comparison');
     Route::view('/samouczki', 'tutorials')->name('tutorials');
     Route::view('/kontakt', 'contact')->name('contact');
+    Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
+    Route::get('/blog/feed.xml', [BlogController::class, 'feed'])->name('blog.feed');
+    Route::get('/blog/{slug}', [BlogController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('blog.show');
     Route::get('/legal/{document}', [PublicLegalDocumentController::class, 'show'])
         ->where('document', 'terms|privacy|dpa|support-sla|cookies')
         ->name('legal.show');

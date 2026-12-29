@@ -5,6 +5,7 @@
         ['White-label', route('white-label'), request()->routeIs('white-label')],
         ['Porównanie', route('ecrf-comparison'), request()->routeIs('ecrf-comparison')],
         ['Samouczki', route('tutorials'), request()->routeIs('tutorials')],
+        ...(app(\App\Services\Marketing\Blog::class)->isAvailable() ? [['Blog', route('blog.index'), request()->routeIs('blog.*')]] : []),
         ['Kontakt', route('contact'), request()->routeIs('contact')],
     ];
 @endphp

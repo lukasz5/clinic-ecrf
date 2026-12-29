@@ -11,6 +11,19 @@
         ['Technologia', 'PHP 8.4, PostgreSQL 17, Docker', 'PHP 8.1, MySQL lub MariaDB', 'Java 11, Tomcat 9, PostgreSQL', 'Po stronie ABM'],
         ['Dojrzałość', 'Młody projekt, wersja 0.5.1', 'Ponad 8600 instytucji w 167 krajach', 'Następca OpenClinica 3, rozwijany od 2019 r.', 'Używany w projektach finansowanych przez ABM'],
     ];
+    $articleGraph = [
+        '@context' => 'https://schema.org',
+        '@type' => 'TechArticle',
+        'headline' => 'Który bezpłatny system eCRF wybrać',
+        'description' => 'Porównanie Clinic eCRF, REDCap, LibreClinica i eCRF ABM: licencja, dostępność dla firm, miejsce danych, język i technologia.',
+        'inLanguage' => 'pl-PL',
+        'datePublished' => '2026-12-24',
+        'dateModified' => config('marketing.updated_at.ecrf-comparison'),
+        'mainEntityOfPage' => ['@id' => route('ecrf-comparison').'#strona'],
+        'image' => asset('images/marketing/og-clinic-ecrf.png'),
+        'author' => ['@id' => config('marketing.publisher.organization_id')],
+        'publisher' => ['@id' => config('marketing.publisher.organization_id')],
+    ];
     $crumbGraph = [
         '@context' => 'https://schema.org',
         '@type' => 'BreadcrumbList',
@@ -27,6 +40,7 @@
 @section('og-description', 'REDCap, LibreClinica, eCRF ABM i Clinic obok siebie, ze źródłami.')
 
 @push('structured-data')
+<script type="application/ld+json">{!! json_encode($articleGraph, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 <script type="application/ld+json">{!! json_encode($crumbGraph, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 @endpush
 
@@ -36,7 +50,8 @@
         <div class="wrap py-10 lg:py-16">
             <nav class="crumbs" aria-label="Ścieżka"><a href="{{ url('/') }}/">Clinic eCRF</a> / Porównanie systemów eCRF</nav>
             <h1 class="page-title mt-5 max-w-3xl">Który bezpłatny system eCRF wybrać</h1>
-            <p class="lead mt-6">Cztery systemy, za które płacisz 0 zł licencji, różnią się jednym: kto może z nich korzystać i na jakich zasadach. Clinic to nasz program, dlatego przy pozostałych podajemy źródła.</p>
+            <p class="lead mt-6">To zależy, kto prowadzi badanie. Firma i CRO mogą użyć Clinic eCRF lub LibreClinica, bo otwarta licencja obejmuje badania komercyjne. REDCap jest dla organizacji non-profit, a eCRF ABM dla projektów finansowanych przez Agencję Badań Medycznych.</p>
+            <p class="small muted mt-5">Zespół StrefyBadań, stan na 29 grudnia 2026. Clinic to nasz program, dlatego przy pozostałych podajemy źródła.</p>
         </div>
     </header>
 
@@ -52,7 +67,7 @@
                 </tbody>
             </table>
         </div>
-        <p class="small muted mt-5">Stan na 24 grudnia 2026. Źródła: <a class="text-link" href="https://projectredcap.org/join/termsofuse/" rel="noopener">warunki licencji REDCap</a>, <a class="text-link" href="https://projectredcap.org/about/faq/" rel="noopener">pytania i odpowiedzi</a> oraz <a class="text-link" href="https://projectredcap.org/software/requirements/" rel="noopener">wymagania REDCap</a>, <a class="text-link" href="https://github.com/reliatec-gmbh/LibreClinica" rel="noopener">repozytorium LibreClinica</a>, <a class="text-link" href="https://abm.gov.pl/pl/dla-beneficjenta/ecrf-abm/informacje-podstawowe/2551,Informacje-podstawowe.html" rel="noopener">informacje ABM o systemie eCRF</a>. Zauważysz pomyłkę? <a class="text-link" href="{{ route('contact') }}">Napisz, poprawimy</a>.</p>
+        <p class="small muted mt-5">Stan na 29 grudnia 2026. Źródła: <a class="text-link" href="https://projectredcap.org/join/termsofuse/" rel="noopener">warunki licencji REDCap</a>, <a class="text-link" href="https://projectredcap.org/about/faq/" rel="noopener">pytania i odpowiedzi</a> oraz <a class="text-link" href="https://projectredcap.org/software/requirements/" rel="noopener">wymagania REDCap</a>, <a class="text-link" href="https://github.com/reliatec-gmbh/LibreClinica" rel="noopener">repozytorium LibreClinica</a>, <a class="text-link" href="https://abm.gov.pl/pl/dla-beneficjenta/ecrf-abm/informacje-podstawowe/2551,Informacje-podstawowe.html" rel="noopener">informacje ABM o systemie eCRF</a>. Zauważysz pomyłkę? <a class="text-link" href="{{ route('contact') }}">Napisz, poprawimy</a>.</p>
     </section>
 
     <section class="band band-ice" aria-labelledby="kiedy-tytul">
@@ -67,7 +82,21 @@
         </div>
     </section>
 
-    <section class="band">
+    <section class="band" aria-labelledby="redcap-tytul">
+        <div class="wrap grid gap-10 lg:grid-cols-[1fr_1.7fr] lg:gap-16">
+            <div>
+                <h2 class="section-title" id="redcap-tytul">Szukasz alternatywy dla REDCap?</h2>
+                <p class="mt-4">Odpowiedzi opieramy na warunkach licencji i oficjalnych stronach projektów. Koszty poza licencją opisujemy osobno: <a class="text-link" href="{{ route('ecrf-pricing') }}">ile kosztuje eCRF</a>.</p>
+            </div>
+            <div class="faq border-t border-line">
+                <details open><summary>Które z tych systemów są open source?</summary><div><p>Clinic eCRF na licencji AGPL-3.0 i LibreClinica na licencji LGPL-3.0. REDCap ma własną licencję, a dostęp do kodu daje umowa z Vanderbilt University. <a class="text-link" href="https://projectredcap.org/about/faq/" rel="noopener">Zespół REDCap sam odróżnia go od open source</a>.</p></div></details>
+                <details open><summary>Co zamiast REDCap, gdy badanie prowadzi firma?</summary><div><p>Clinic eCRF albo LibreClinica, jeśli chcesz mieć system na własnym serwerze. Licencję REDCap dostają tylko organizacje non-profit, a firmy <a class="text-link" href="https://projectredcap.org/about/faq/" rel="noopener">zespół REDCap kieruje do płatnej usługi REDCap Cloud</a>. Clinic ma polski interfejs i krótką historię. LibreClinica jest dojrzalsza, działa po angielsku i wymaga środowiska Java.</p></div></details>
+                <details open><summary>Czy uczelnia może użyć REDCap w badaniu opłacanym przez firmę?</summary><div><p>Tak, jeżeli to badanie własne uczelni. <a class="text-link" href="https://projectredcap.org/join/termsofuse/" rel="noopener">Warunki licencji</a> dopuszczają finansowanie przez firmy, a wykluczają użycie programu do świadczenia usług innym podmiotom.</p></div></details>
+            </div>
+        </div>
+    </section>
+
+    <section class="band band-ice">
         <div class="wrap flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
             <div>
                 <h2 class="section-title">Sprawdź na własnym formularzu</h2>

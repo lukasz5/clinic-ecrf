@@ -1,6 +1,15 @@
 @extends('layouts.marketing')
 
 @php
+    $neighbours = [
+        ['EDC', 'Zbieranie i wyjaśnianie danych uczestników. Formularze eCRF są jego częścią.', 'Tak, to główna funkcja'],
+        ['ePRO', 'Ankiety, które uczestnik wypełnia sam, na przykład w telefonie.', 'Osobna aplikacja. Clinic ma interfejs do odbioru odpowiedzi, ekran przeglądu powstaje przy wdrożeniu'],
+        ['eConsent', 'Świadoma zgoda w formie elektronicznej.', 'Ośrodek zapisuje decyzję o zgodzie na karcie uczestnika. Sam podpis zbiera osobna aplikacja'],
+        ['LIMS', 'Praca laboratorium: próbki, badania i wyniki.', 'Lista wyników odebranych przez HL7 v2, do sprawdzenia przed wpisaniem. Połączenie zakłada się na serwerze'],
+        ['RTSM lub IWRS', 'Losowy przydział do grup i wydawanie produktu badanego.', 'Podgląd zestawów pod zaślepioną etykietą. Wydania i lista randomizacyjna wymagają wdrożenia'],
+        ['CTMS', 'Zarządzanie badaniem: ośrodki, wizyty monitorujące, terminy i budżet.', 'Osobny system'],
+        ['eTMF', 'Elektroniczna dokumentacja podstawowa badania.', 'Osobny system'],
+    ];
     $articleGraph = [
         '@context' => 'https://schema.org',
         '@type' => 'TechArticle',
@@ -8,11 +17,11 @@
         'description' => 'Czym jest eCRF, czym różni się od CRF i EDC, jak przebiega query i SDV oraz jakie wymagania stawiają GCP, Part 11 i RODO.',
         'inLanguage' => 'pl-PL',
         'datePublished' => '2026-12-24',
-        'dateModified' => '2026-12-24',
-        'mainEntityOfPage' => route('ecrf-guide'),
+        'dateModified' => config('marketing.updated_at.ecrf-guide'),
+        'mainEntityOfPage' => ['@id' => route('ecrf-guide').'#strona'],
         'image' => asset('images/marketing/og-clinic-ecrf.png'),
-        'author' => ['@id' => url('/').'/#organizacja'],
-        'publisher' => ['@id' => url('/').'/#organizacja'],
+        'author' => ['@id' => config('marketing.publisher.organization_id')],
+        'publisher' => ['@id' => config('marketing.publisher.organization_id')],
     ];
     $crumbGraph = [
         '@context' => 'https://schema.org',
@@ -42,16 +51,29 @@
             <nav class="crumbs" aria-label="Ścieżka"><a href="{{ url('/') }}/">Clinic eCRF</a> / eCRF: co to jest</nav>
             <h1 class="page-title mt-5 max-w-3xl">eCRF: co to jest i jak działa w badaniu klinicznym</h1>
             <p class="lead mt-6"><strong>eCRF</strong> (electronic Case Report Form) to elektroniczna karta obserwacji klinicznej: zestaw formularzy, w których ośrodek zapisuje dane uczestnika wymagane przez protokół badania.</p>
-            <p class="small muted mt-5">Zespół StrefyBadań, 24 grudnia 2026</p>
+            <p class="small muted mt-5">Zespół StrefyBadań, 29 grudnia 2026</p>
         </div>
     </header>
 
     <div class="wrap grid gap-12 py-12 lg:grid-cols-[1fr_17rem] lg:gap-20 lg:py-20">
         <article class="prose-doc min-w-0 [&>h2:first-child]:mt-0">
             <h2 id="roznice">CRF, eCRF i EDC: czym się różnią</h2>
+            <p>eCRF to formularze, a EDC to system, w którym te formularze działają. CRF jest ich papierowym poprzednikiem.</p>
             <p><strong>CRF</strong> (Case Report Form) to karta obserwacji klinicznej. Dawniej była papierowa: ośrodek wypełniał strony z kratkami na cyfry, a kopie szły do sponsora.</p>
             <p><strong>eCRF</strong> to ta sama karta w programie. Formularz sprawdza zakresy od razu przy wpisywaniu, a poprawka zostawia ślad.</p>
             <p><strong>EDC</strong> (Electronic Data Capture) to cały system: eCRF, konta i role, harmonogram wizyt, zapytania do danych, podpisy, blokada bazy i eksport. W codziennej rozmowie „system eCRF” i „system EDC” zwykle znaczą to samo.</p>
+
+            <h2 id="inne-systemy">eCRF obok ePRO, LIMS, CTMS i eTMF</h2>
+            <p>Badanie korzysta zwykle z kilku programów. Tabela pokazuje, czym zajmuje się każdy z nich i co z tego obejmuje Clinic eCRF.</p>
+            <table class="grid-table stack-table mt-6">
+                <caption class="sr-only">Systemy używane w badaniu klinicznym i zakres Clinic eCRF</caption>
+                <thead><tr><th scope="col" class="w-1/6">System</th><th scope="col">Do czego służy</th><th scope="col" class="w-2/5">W Clinic eCRF</th></tr></thead>
+                <tbody>
+                    @foreach ($neighbours as [$system, $purpose, $clinic])
+                        <tr><th scope="row">{{ $system }}</th><td data-col="Do czego służy">{{ $purpose }}</td><td data-col="W Clinic eCRF">{{ $clinic }}</td></tr>
+                    @endforeach
+                </tbody>
+            </table>
 
             <h2 id="zawartosc">Co zawiera eCRF</h2>
             <p>Zakres wynika z protokołu. Typowe formularze to:</p>
@@ -104,7 +126,7 @@
                 <li>Jakie dokumenty walidacyjne dostaniemy, a jakie przygotujemy sami?</li>
                 <li>W jakim formacie wyeksportujemy dane i historię zmian po zakończeniu badania?</li>
             </ul>
-            <p>Cztery rozwiązania zestawiliśmy w <a href="{{ route('ecrf-comparison') }}">porównaniu systemów eCRF</a>. Chcesz najpierw zobaczyć formularz w działaniu? Otwórz <a href="{{ config('clinic.studio.maker_url') }}">eCRF Studio Maker</a> i ułóż własny w przeglądarce.</p>
+            <p>Cztery rozwiązania zestawiliśmy w <a href="{{ route('ecrf-comparison') }}">porównaniu systemów eCRF</a>, a ceny i koszty wdrożenia na stronie <a href="{{ route('ecrf-pricing') }}">ile kosztuje eCRF</a>. Chcesz najpierw zobaczyć formularz w działaniu? Otwórz <a href="{{ config('clinic.studio.maker_url') }}">eCRF Studio Maker</a> i ułóż własny w przeglądarce.</p>
 
             <h2 id="slownik">Krótki słownik</h2>
             <dl class="mt-4">
@@ -122,6 +144,7 @@
             <nav class="small grid gap-2 border-l-2 border-line pl-5" aria-label="Spis treści">
                 <p class="font-semibold text-ink">W tym tekście</p>
                 <a class="hover:text-teal" href="#roznice">CRF, eCRF i EDC</a>
+                <a class="hover:text-teal" href="#inne-systemy">ePRO, LIMS, CTMS, eTMF</a>
                 <a class="hover:text-teal" href="#zawartosc">Co zawiera eCRF</a>
                 <a class="hover:text-teal" href="#droga">Query, SDV i podpis</a>
                 <a class="hover:text-teal" href="#role">Kto pracuje w systemie</a>

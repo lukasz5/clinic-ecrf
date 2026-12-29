@@ -16,4 +16,27 @@ return [
         'license_url' => 'https://www.gnu.org/licenses/agpl-3.0.html',
         'version' => '0.5.1',
     ],
+
+    /*
+     * Producent opisany w danych strukturalnych. Te same identyfikatory mają
+     * strefabadan.pl, strefalabu.pl i portfolio, więc to wszędzie ta sama firma.
+     */
+    'publisher' => [
+        'organization_id' => 'https://strefabadan.pl/#organization',
+        'founder_id' => 'https://lukasz.szemiako.pl/#person',
+    ],
+
+    /*
+     * Dzień ostatniej zmiany treści każdej strony: stopka, dane strukturalne
+     * i mapa strony. Zmieniaj go tylko razem z treścią.
+     */
+    'updated_at' => [
+        'landing' => '2026-12-29',
+        'white-label' => '2026-12-29',
+        'ecrf-guide' => '2026-12-29',
+        'ecrf-pricing' => '2026-12-29',
+        'ecrf-comparison' => '2026-12-29',
+        'tutorials' => '2026-12-24',
+        'contact' => '2026-12-24',
+    ],
 ];

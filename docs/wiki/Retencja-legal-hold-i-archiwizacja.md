@@ -2,7 +2,7 @@
 
 ## Ustal politykę retencji
 
-W karcie badania otwórz `Przechowywanie i archiwizacja danych`. Dla każdej klasy rekordów przygotuj osobną politykę, na przykład:
+W karcie badania otwórz `Przechowywanie i archiwizacja`. Dla każdej klasy rekordów przygotuj osobną politykę, na przykład:
 
 - dane kliniczne i archiwum,
 - historia zmian i operacji,
@@ -16,7 +16,7 @@ Okres retencji powinien wynikać z protokołu, umowy, obowiązujących regulacji
 
 ## Włącz legal hold
 
-Legal hold zabezpiecza dane objęte postępowaniem, kontrolą, incydentem lub innym obowiązkiem prawnym. Wskaż zakres całego badania, uczestnika albo rekordu, podaj podstawę i identyfikator sprawy.
+Legal hold zabezpiecza dane objęte postępowaniem, kontrolą, incydentem lub innym obowiązkiem prawnym. Wskaż zakres całego badania, uczestnika albo rekordu, w uzasadnieniu podaj podstawę i identyfikator sprawy, a potem wybierz `Włącz blokadę`.
 
 Aktywna blokada usunięcia ma pierwszeństwo przed planowym usuwaniem. Zwolnienie wykonuje uprawniona osoba po ponownym uwierzytelnieniu i podaniu uzasadnienia.
 
@@ -24,7 +24,7 @@ Aktywna blokada usunięcia ma pierwszeństwo przed planowym usuwaniem. Zwolnieni
 
 1. Przygotuj kontrolowany eksport badania.
 2. Wybierz eksport w sekcji `Nowa kopia archiwalna`.
-3. Skopiuj pakiet do zatwierdzonego repozytorium.
+3. Wybierz `Skopiuj i zweryfikuj`, aby zapisać pakiet w zatwierdzonym repozytorium.
 4. Zachowaj manifest, SHA-256 i cutoff audit trail.
 5. Pobierz dowód blokady zmian od dostawcy repozytorium.
 
@@ -37,6 +37,8 @@ Niezależny weryfikator podaje dostawcę, identyfikator wersji obiektu, identyfi
 Suma kontrolna potwierdza spójność pliku. WORM zapewnia mechanizm blokady zmian po stronie zatwierdzonego repozytorium.
 
 ## Zmień zamknięte badanie na Archived
+
+> Archiwizacja wymaga zamkniętego badania, a zamknięcie wymaga blokady bazy z zatwierdzonym podsumowaniem zamknięcia. W wersji 0.5.1 nie ma ekranu do przygotowania tego podsumowania, więc tego procesu nie ukończysz z samych ekranów. Kopię archiwalną eksportu możesz utworzyć wcześniej.
 
 1. Formalnie zamknij badanie po bieżącym database lock i zatwierdzonym closeout snapshot.
 2. Dopiero po zamknięciu utwórz nowy eksport całego badania. Jego manifest wiąże eksport z bieżącym closeout i `lock_generation`.

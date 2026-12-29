@@ -14,7 +14,7 @@
         ['Laboratorium (LIS)', 'Odbiór wyników HL7 v2 (ORU^R01) z potwierdzeniem przyjęcia', 'Połączenie z siecią laboratorium, mapowanie kodów badań i jednostek, test na próbnych wynikach'],
         ['System szpitala lub gabinetu (HIS, EDM)', 'Odbiór danych FHIR R4', 'Połączenie przez FHIR, HL7, API albo pliki, zależnie od tego, co udostępnia dostawca'],
         ['Program statystyczny (R, SAS, SPSS, Stata)', 'Eksport CSV i CDISC ODM-XML 1.3.2 z historią zmian', 'Zbiór w układzie z planu analizy, ze słownikiem zmiennych i etykietami, gotowy do wczytania'],
-        ['Inne oprogramowanie medyczne', 'Przyjmowanie dowodów zgody (eConsent) i ankiet uczestnika (ePRO)', 'Nowe połączenie z CTMS, urządzeniem, rejestrem lub aplikacją, według dokumentacji dostawcy'],
+        ['Inne oprogramowanie medyczne', 'Interfejs, który przyjmuje dowody zgody (eConsent) i ankiety uczestnika (ePRO)', 'Ekran przeglądu dowodów oraz nowe połączenie z CTMS, urządzeniem, rejestrem lub aplikacją, według dokumentacji dostawcy'],
     ];
 
     $pricing = [
@@ -33,7 +33,7 @@
         'description' => 'Instalacja, oznaczenie marką klienta, przygotowanie formularzy, integracje z laboratorium, systemem szpitalnym i programem statystycznym oraz utrzymanie systemu eCRF Clinic. Cena po indywidualnej wycenie.',
         'url' => route('white-label'),
         'areaServed' => 'PL',
-        'provider' => ['@id' => url('/').'/#organizacja'],
+        'provider' => ['@id' => config('marketing.publisher.organization_id')],
     ];
 @endphp
 
@@ -129,7 +129,7 @@
         <div class="wrap grid gap-10 lg:grid-cols-[1fr_1.5fr] lg:gap-16">
             <div>
                 <h2 class="section-title" id="cena-tytul">Od czego zależy cena</h2>
-                <p class="mt-4">Za sam program płacisz 0 zł w obu wersjach. Wycena obejmuje naszą pracę: przygotowanie, instalację i opiekę.</p>
+                <p class="mt-4">Za sam program płacisz 0 zł w obu wersjach. Wycena obejmuje naszą pracę: przygotowanie, instalację i opiekę. Ceny innych systemów zebraliśmy na stronie <a class="text-link" href="{{ route('ecrf-pricing') }}">ile kosztuje eCRF</a>.</p>
                 <p class="mt-4">Masz własny zespół IT? <a class="text-link" href="{{ url('/') }}/#instalacja">Zainstaluj wersję open source</a> i ustaw nazwę oraz kolor samodzielnie.</p>
             </div>
             <dl class="border-t border-line">

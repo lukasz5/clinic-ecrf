@@ -6,8 +6,10 @@
 @source '../views/white-label.blade.php';
 @source '../views/ecrf-guide.blade.php';
 @source '../views/ecrf-comparison.blade.php';
+@source '../views/ecrf-pricing.blade.php';
 @source '../views/tutorials.blade.php';
 @source '../views/contact.blade.php';
+@source '../views/blog';
 @source '../views/legal';
 @source '../views/layouts/marketing.blade.php';
 @source '../views/partials';
@@ -222,6 +224,24 @@
 .prose-doc > ul { list-style: disc; }
 .prose-doc > ol { list-style: decimal; }
 .prose-doc a:not(.button) { color: var(--color-teal); text-decoration: underline; text-underline-offset: 3px; }
+.prose-doc > ul.checklist { list-style: none; padding-left: 0; }
+.checklist > li { position: relative; padding-left: 1.875rem; }
+.checklist > li::before { content: ''; position: absolute; left: 0; top: 0.3em; width: 1rem; height: 1rem; border: 1.5px solid var(--color-muted); border-radius: 0.25rem; }
+.prose-doc > .table-scroll { margin-top: 1.5rem; }
+.prose-doc .table-scroll:focus-visible { outline-offset: 0; }
+/* Tabele z Markdowna w artykułach bloga. Tabele z klasą, np. w poradniku, mają własny styl. */
+.prose-doc table:not([class]) { width: 100%; min-width: 34rem; border-collapse: collapse; text-align: left; font-size: 0.9375rem; line-height: 1.5; }
+.prose-doc table:not([class]) th, .prose-doc table:not([class]) td { border-bottom: 1px solid var(--color-line); padding: 0.75rem 1.25rem 0.75rem 0; vertical-align: top; }
+.prose-doc table:not([class]) th { border-bottom: 2px solid var(--color-ink); color: var(--color-ink); font-weight: 600; vertical-align: bottom; }
+.prose-doc table:not([class]) td:first-child { color: var(--color-ink); font-weight: 500; }
+.prose-doc blockquote { margin-top: 1.5rem; border: 1px solid var(--color-line); border-radius: 0.875rem; background: var(--color-ice); padding: 1rem 1.25rem; }
+.prose-doc blockquote > * + * { margin-top: 0.625rem; }
+.prose-doc > pre { margin-top: 1.5rem; overflow-x: auto; border: 1px solid var(--color-line); border-radius: 0.875rem; background: var(--color-ice); padding: 1rem 1.25rem; font-size: 0.875rem; line-height: 1.6; }
+.prose-doc code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; }
+.prose-doc strong { color: var(--color-ink); font-weight: 600; }
+.article-list > li { border-top: 1px solid var(--color-line); padding-block: 1.75rem; }
+.article-list a { color: var(--color-ink); }
+.article-list a:hover { color: var(--color-teal); text-decoration: underline; text-underline-offset: 4px; }
 .crumbs { color: var(--color-muted); font-size: 0.9375rem; }
 .crumbs a { color: var(--color-teal); text-decoration: underline; text-underline-offset: 3px; }
 .guide-card { scroll-margin-top: 6rem; border: 1px solid var(--color-line); border-radius: 0.875rem; background: #fff; padding: 1.5rem; }

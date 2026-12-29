@@ -68,10 +68,12 @@ run_public_smoke() {
     release_body="$(mktemp)"
     contact_body="$(mktemp)"
     studio_body="$(mktemp)"
+    sitemap_body="$(mktemp)"
+    blog_body="$(mktemp)"
     base="${PUBLIC_URL%/}"
 
     cleanup_smoke() {
-        rm -f "$body" "$release_body" "$contact_body" "$studio_body"
+        rm -f "$body" "$release_body" "$contact_body" "$studio_body" "$sitemap_body" "$blog_body"
     }
 
     if ! curl \
@@ -147,6 +149,55 @@ run_public_smoke() {
         || ! grep -Fq 'eCRF Studio Reader' "$studio_body"; then
         cleanup_smoke
         return 1
+    fi
+
+    if ! curl \
+        --fail \
+        --silent \
+        --show-error \
+        --location \
+        --connect-timeout 5 \
+        --max-time 20 \
+        "$base/sitemap.xml" > "$sitemap_body" \
+        || ! grep -Fq '<urlset' "$sitemap_body"; then
+        cleanup_smoke
+        return 1
+    fi
+
+    # The blog is optional: the public source release is built without its content.
+    if grep -Fq "<loc>$base/blog</loc>" "$sitemap_body"; then
+        newest_article="$(sed -n "s#.*<loc>\($base/blog/[a-z0-9-]*\)</loc>.*#\1#p" "$sitemap_body" | sed -n '1p')"
+        if [ -z "$newest_article" ]; then
+            cleanup_smoke
+            return 1
+        fi
+
+        for blog_url in "$base/blog" "$base/blog/feed.xml" "$newest_article"; do
+            if ! curl \
+                --fail \
+                --silent \
+                --show-error \
+                --location \
+                --connect-timeout 5 \
+                --max-time 20 \
+                "$blog_url" > "$blog_body" \
+                || ! grep -Fq "$newest_article" "$blog_body"; then
+                cleanup_smoke
+                return 1
+            fi
+        done
+
+        # The rendered future states must have no address of their own.
+        if curl \
+            --fail \
+            --silent \
+            --location \
+            --connect-timeout 5 \
+            --max-time 20 \
+            "$base/states/01/sitemap.xml" > "$blog_body"; then
+            cleanup_smoke
+            return 1
+        fi
     fi
 
     if ! curl \

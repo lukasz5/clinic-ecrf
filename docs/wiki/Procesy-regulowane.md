@@ -1,6 +1,8 @@
 # Procesy regulowane
 
-Panel procesów regulowanych obsługuje profile A, B, C, D i MIXED. Zakres funkcji jest aktywowany dla konkretnego badania i łączony z rolą, szkoleniem oraz dodatkowym uprawnieniem.
+Panel procesów regulowanych obsługuje profile A, B, C, D i MIXED. Zakres funkcji jest aktywowany dla konkretnego badania i łączony z rolą, szkoleniem oraz dodatkowym uprawnieniem. Otworzysz go z karty badania odnośnikiem `Konfiguracja funkcji regulowanych`.
+
+> W wersji 0.5.1 panel ma formularze do wyboru profilu i do dodatkowych uprawnień. Sprawy PV, komunikaty E2B(R3), zestawy produktu badanego, wyroby i próbki pokazuje na listach tylko do odczytu. Procesy opisane niżej działają po stronie serwera i do codziennej pracy wymagają wdrożenia.
 
 ## Skonfiguruj profil
 
@@ -12,7 +14,7 @@ Administrator wybiera profil i funkcje, na przykład:
 - procesy wyrobów medycznych MDR,
 - badania działania według IVDR.
 
-Zmiana tworzy nową wersję roboczą. Niezależna osoba aktywuje wersję po sprawdzeniu konfiguracji.
+`Zapisz wersję roboczą` tworzy nową wersję. Inna osoba sprawdza konfigurację i wybiera `Aktywuj niezależnie`.
 
 ## Nadaj dodatkowy dostęp
 

@@ -2,9 +2,9 @@
 
 ## Zaproś użytkownika
 
-Administrator organizacji tworzy zaproszenie, podając imię i nazwisko oraz adres e-mail. Po aktywacji konto otrzymuje podstawową rolę członka organizacji; rolę organizacyjną administrator może zmienić później w `Użytkownikach`. System wyświetla jednorazowy link ważny przez 72 godziny. Przekaż link właściwej osobie zatwierdzonym, bezpiecznym kanałem.
+Administrator organizacji tworzy zaproszenie w sekcji `Zaproś osobę`, podając imię i nazwisko oraz adres e-mail. Po aktywacji konto otrzymuje podstawową rolę członka organizacji; rolę organizacyjną administrator może zmienić później w `Użytkownikach`. System wysyła jednorazowy link pocztą elektroniczną i pokazuje go administratorowi jeden raz. Link jest ważny przez 72 godziny. Jeżeli wiadomość nie dotarła, przekaż link zatwierdzonym, bezpiecznym kanałem.
 
-Po aktywacji konta dodaj członkostwo w badaniu z rolą, zakresem ośrodka i informacją o szkoleniu.
+Po aktywacji konta dodaj członkostwo w badaniu z rolą, zakresem ośrodka i informacją o szkoleniu. Własnego szkolenia nie można potwierdzić, robi to inna uprawniona osoba.
 
 ## Zarządzaj kontem
 
@@ -12,9 +12,9 @@ W `Użytkownicy` administrator może zmienić rolę organizacyjną albo status a
 
 ## MFA
 
-MFA może być wymagane przy logowaniu oraz operacjach podwyższonego ryzyka, takich jak awaryjne odślepienie. Każda osoba korzysta z własnego kanału uwierzytelnienia. Kod jest jednorazowy i ma ograniczoną ważność.
+MFA może być wymagane przy logowaniu oraz operacjach podwyższonego ryzyka, takich jak awaryjne odślepienie. Drugim składnikiem jest sześciocyfrowy kod wysyłany na adres e-mail konta. Kod jest jednorazowy i ważny przez 10 minut. Aplikacje uwierzytelniające i klucze sprzętowe nie są obsługiwane w wersji 0.5.1. Wymóg kodu przy logowaniu włącza administrator środowiska, w ustawieniach domyślnych jest wyłączony.
 
-Gdy użytkownik traci dostęp do kanału MFA, administrator potwierdza tożsamość zgodnie z procedurą i rejestruje reset.
+Program nie ma ekranu do zmiany adresu e-mail konta. Gdy użytkownik traci dostęp do skrzynki, administrator potwierdza tożsamość zgodnie z procedurą, dezaktywuje dotychczasowe konto i zaprasza osobę na nowy adres.
 
 ## Ponowne uwierzytelnienie
 

@@ -2,15 +2,15 @@
 
 ## Nie mogę się zalogować
 
-Sprawdź adres środowiska, pisownię e-maila i hasło. Użyj `Nie pamiętasz hasła?`, jeżeli potrzebujesz nowego hasła. Po czasowym ograniczeniu prób odczekaj czas wskazany w komunikacie. Administrator może sprawdzić status konta bez poznawania Twojego hasła.
+Sprawdź adres środowiska, pisownię e-maila i hasło. Użyj `Nie pamiętam hasła`, jeżeli potrzebujesz nowego hasła. Po czasowym ograniczeniu prób odczekaj czas wskazany w komunikacie. Administrator może sprawdzić status konta bez poznawania Twojego hasła.
 
 ## Kod MFA wygasł
 
-Poproś o nowy kod i użyj najnowszej wiadomości. Sprawdź czas urządzenia oraz folder wiadomości niechcianych. Kodu i linku nie przekazuj innej osobie.
+Kod jest ważny przez 10 minut. Zaloguj się ponownie, aby otrzymać nowy, i użyj najnowszej wiadomości. Sprawdź czas urządzenia oraz folder wiadomości niechcianych. Kodu i linku nie przekazuj innej osobie.
 
 ## Link zaproszenia wygasł
 
-Zaproszenie jest ważne przez 72 godziny. Administrator generuje nowe i przekazuje je bezpiecznym kanałem.
+Zaproszenie jest ważne przez 72 godziny. Administrator wysyła nowe z ekranu `Użytkownicy`.
 
 ## Nie widzę badania
 
@@ -18,11 +18,11 @@ Administrator sprawdza aktywność konta, członkostwo, rolę, zakres ośrodka i
 
 ## Nie widzę przycisku opisanego w instrukcji
 
-Przycisk zależy od roli, stanu rekordu i etapu procesu. Sprawdź [Role i uprawnienia](Role-i-uprawnienia). Dla funkcji regulowanej potrzebny jest także aktywny profil i dodatkowy grant.
+Przycisk zależy od roli, stanu rekordu i etapu procesu. Sprawdź [Role i uprawnienia](Role-i-uprawnienia). Dla funkcji regulowanej potrzebny jest także aktywny profil i dodatkowy grant. Część funkcji nie ma jeszcze ekranu, wymienia je [Funkcje bez ekranu](Podrecznik-uzytkownika#funkcje-bez-ekranu).
 
 ## Nie mogę uruchomić badania
 
-Sprawdź zatwierdzony główny ICF, opublikowane CRF, aktywny harmonogram, checklistę gotowości, członkostwa, szkolenia oraz status badania. Komunikat walidacji wskazuje brakujący element.
+Sprawdź zatwierdzony pakiet w `Wersje konfiguracji badania`, zatwierdzony główny ICF, opublikowane CRF, aktywny harmonogram, checklistę gotowości, członkostwa, szkolenia oraz status badania. Komunikat walidacji wskazuje brakujący element.
 
 ## Nie mogę aktywować ośrodka
 
@@ -46,11 +46,15 @@ Zmiana danych po przeglądzie może unieważnić dowód związany z wcześniejsz
 
 ## Query pozostaje otwarte
 
-Sprawdź, czy ośrodek zapisał odpowiedź albo korektę. Monitor lub Data Manager ocenia odpowiedź, wybiera `Rozwiąż`, a następnie formalnie zamyka query zgodnie z procesem.
+Sprawdź, czy ośrodek zapisał odpowiedź albo korektę. Monitor lub Data Manager ocenia odpowiedź, wybiera `Rozstrzygnij`, a następnie `Zamknij zapytanie`. Potem ośrodek ponownie kończy formularz, bo query przywróciło mu status `W toku`.
 
 ## Nie mogę zablokować formularza
 
 Sprawdź status ukończenia, otwarte query, wymagane podpisy, SDV i SDR oraz aktywny soft freeze. Panel kontroli danych pokaże zadanie blokujące.
+
+## Nie mogę zablokować bazy
+
+Program wymaga, aby każdy uczestnik miał status `Ukończony`, `Wycofany` albo `Niezakwalifikowany`, a każdy formularz status `Zablokowany`. Potrzebne jest też podsumowanie zamknięcia zatwierdzone przez drugą osobę. W wersji 0.5.1 nie ma ekranu do jego przygotowania, dlatego skontaktuj się z administratorem środowiska.
 
 ## Potrzebuję poprawić zablokowany formularz
 
@@ -76,7 +80,7 @@ Sprawdź, czy dokument jest zatwierdzony, obowiązywał w chwili decyzji oraz od
 
 ### Re-consent blokuje wprowadzanie danych
 
-Otwórz `Profil A` i sprawdź dokument, termin oraz status zadania uczestnika. Przeprowadź proces zgodnie z SOP, a następnie na karcie uczestnika zapisz rzeczywistą decyzję dla wskazanej wersji. Otwarte, przeterminowane albo odrzucone zadanie może celowo blokować dalsze zbieranie danych.
+Otwórz `Zmiany protokołu i nadzór` i sprawdź dokument, termin oraz status zadania uczestnika. Przeprowadź proces zgodnie z SOP, a następnie na karcie uczestnika zapisz rzeczywistą decyzję dla wskazanej wersji. Otwarte, przeterminowane albo odrzucone zadanie może celowo blokować dalsze zbieranie danych.
 
 ### Nie mogę zmienić statusu wizyty
 
@@ -84,11 +88,11 @@ Dozwolone przejścia zależą od bieżącego statusu. Dla pominięcia lub niewyk
 
 ### Nie mogę dodać wiersza grupy powtarzalnej
 
-Sprawdź, czy formularz używa `clinic-crf.v3`, grupa istnieje w opublikowanym schemacie i nie osiągnięto maksymalnej liczby wierszy. Wiersz musi spełniać własne wymagane pola i reguły. Logiczne usunięcie pozostaje w historii.
+Wersja 0.5.1 nie ma ekranu do wpisywania wierszy grupy powtarzalnej, mimo że przyjmuje definicje `clinic-crf.v3` z takimi grupami. Rozwiązania zastępcze opisuje [Wizyty i wprowadzanie danych](Wizyty-i-wprowadzanie-danych).
 
 ### Nie mogę utworzyć query
 
-Ścieżka pola musi istnieć w dokładnej wersji formularza. Dla pola może istnieć tylko jeden aktywny wątek. Podpisany albo zablokowany formularz wymaga kontrolowanego odblokowania. Osoba odpowiadająca nie może zaakceptować własnej odpowiedzi.
+Pole wybierasz z listy pól bieżącej wersji formularza. Dla pola może istnieć tylko jeden aktywny wątek. Podpisany albo zablokowany formularz wymaga kontrolowanego odblokowania. Osoba odpowiadająca nie może zaakceptować własnej odpowiedzi.
 
 ### Nie widzę przycisku eksportu badania
 
@@ -100,7 +104,7 @@ Gotowy pakiet jest dostępny czasowo. Po wygaśnięciu utwórz nowy kontrolowany
 
 ### Operację blokuje przegląd dostępu
 
-Administrator otwiera `Profil A` i kończy nierozstrzygniętą pozycję kampanii. Użytkownik nie zatwierdza własnego dostępu. Decyzja musi wynikać z aktualnej delegacji, szkolenia i potrzeby biznesowej.
+Administrator otwiera `Zmiany protokołu i nadzór` i kończy nierozstrzygniętą pozycję kampanii. Użytkownik nie zatwierdza własnego dostępu. Decyzja musi wynikać z aktualnej delegacji, szkolenia i potrzeby biznesowej.
 
 ### Badanie jest wstrzymane po odblokowaniu bazy
 

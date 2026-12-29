@@ -29,8 +29,8 @@ Pełny układ materiałów i odpowiedzialności przedstawia [Mapa dokumentacji](
 6. Sponsor uruchamia badanie, a uprawniona osoba aktywuje zakwalifikowane ośrodki.
 7. Ośrodek prowadzi zgodę, kwalifikację, wizyty, eCRF i obsługę zdarzeń bezpieczeństwa.
 8. Monitor i Data Management prowadzą SDR, SDV, queries, reconciliation i freeze.
-9. Badacz składa wymagane podpisy, a sponsor wykonuje closeout i kontrolowaną blokadę bazy.
-10. Zespół tworzy eksport, paczkę rekonstrukcyjną oraz archiwum z dowodem WORM.
+9. Badacz i menedżer danych podpisują formularze, a zespół tworzy eksport badania.
+10. Sponsor zatwierdza podsumowanie zamknięcia, blokuje bazę, zamyka badanie i tworzy archiwum z dowodem WORM. Podsumowanie nie ma ekranu w wersji 0.5.1, opisuje to [Funkcje bez ekranu](Podrecznik-uzytkownika#funkcje-bez-ekranu).
 
 Szczegóły użytkowe prowadzi [Podręcznik użytkownika](Podrecznik-uzytkownika), a zależności profili opisuje [Profile badań A, B, C i D](Profile-badan-A-B-C-D).
 

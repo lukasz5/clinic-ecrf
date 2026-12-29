@@ -12,11 +12,11 @@ Monitor otwiera formularz uczestnika, wybiera typ przeglądu, zapisuje wynik i e
 
 1. Otwórz formularz na karcie uczestnika.
 2. W `Weryfikacja danych źródłowych` wybierz `SDV` albo `SDR`.
-3. Pozostaw ścieżkę pola pustą dla całego eCRF albo wskaż dokładną ścieżkę kontrolowanego pola.
+3. Pozostaw `Ścieżka pola` pustą dla całego eCRF albo wpisz dokładną ścieżkę pola, na przykład `vitals.systolic`.
 4. Dodaj rzeczową uwagę, jeżeli wymaga tego plan monitorowania.
-5. Wybierz `Zapisz weryfikację rewizji …`.
+5. Wybierz przycisk zapisu weryfikacji. Jego nazwa zawiera numer bieżącej rewizji.
 
-**Rezultat:** historia SDV/SDR pokazuje typ, zakres, numer rewizji i aktywny status dowodu. Przegląd nie zmienia wartości klinicznych. Jeżeli dane zostaną później zmienione, dowód pozostaje w historii, lecz może otrzymać status unieważniony.
+**Rezultat:** historia SDV/SDR pokazuje typ, zakres, numer rewizji i aktywny status dowodu. Przegląd nie zmienia wartości klinicznych. Jeżeli dane zostaną później zmienione, dowód pozostaje w historii, lecz otrzymuje status `Do ponownej weryfikacji`.
 
 ## Przygotuj formularz do podpisu
 
@@ -74,7 +74,7 @@ Blokada dotyczy konkretnej rewizji i generacji. Po jej wykonaniu zwykły zapis, 
 1. Data Manager składa wniosek z uzasadnieniem korekty.
 2. Druga uprawniona osoba przegląda wniosek.
 3. Decydent ponownie podaje hasło.
-4. Decydent zatwierdza albo odrzuca wniosek z uzasadnieniem.
+4. Decydent wybiera `Zatwierdź` albo `Odrzuć` i podaje uzasadnienie.
 5. Po zatwierdzeniu zespół wykonuje korektę i ponawia wymagane kontrole.
 
 Wnioskodawca nie zatwierdza własnego wniosku. Numer generacji blokady łączy decyzję z właściwym stanem formularza.
@@ -85,7 +85,9 @@ Wnioskodawca nie zatwierdza własnego wniosku. Numer generacji blokady łączy d
 
 ## Soft freeze i blokada bazy
 
-Soft freeze zatrzymuje modyfikacje w zakresie badania, uczestnika lub formularza i pozostawia dane dostępne do przeglądu. Database lock zabezpiecza całe badanie po zakończeniu uzgodnień. Obie operacje wymagają uzasadnienia oraz procesu zgodnego z SOP.
+Soft freeze zatrzymuje modyfikacje w zakresie badania, uczestnika lub formularza i pozostawia dane dostępne do przeglądu. Zastosujesz go na ekranie `Zmiany protokołu i nadzór`. Database lock zabezpiecza całe badanie po zakończeniu uzgodnień. Obie operacje wymagają uzasadnienia oraz procesu zgodnego z SOP.
+
+W wersji 0.5.1 database lock wymaga zatwierdzonego podsumowania zamknięcia, które nie ma jeszcze ekranu. Warunki i ograniczenia opisuje [Badania i protokół](Badania-i-protokol).
 
 ## Różnice między kontrolami
 

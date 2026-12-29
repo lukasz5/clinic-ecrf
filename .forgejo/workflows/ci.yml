@@ -144,6 +144,10 @@ jobs:
           docker run --rm clinic-ecrf:ci php artisan clinic:audit-chain-sweep --help
           docker run --rm clinic-ecrf:ci php artisan clinic:production-preflight --help
           docker run --rm --add-host app:127.0.0.1 clinic-ecrf-web:ci nginx -t
+      - name: Build public site image
+        run: docker build --target public --tag clinic-ecrf-public:ci .
+      - name: Publish blog articles by date on a real Nginx
+        run: python3 scripts/test-public-image.py clinic-ecrf-public:ci
       - name: Produce release artifact inventory
         run: |
           mkdir -p artifacts

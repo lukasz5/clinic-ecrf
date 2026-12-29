@@ -18,11 +18,11 @@ Historia obejmuje między innymi:
 
 ## Otwórz historię badania
 
-W karcie badania wybierz `Audit trail`. Filtruj wpisy według czasu, użytkownika, typu działania albo obiektu, jeżeli ekran udostępnia te kryteria. Zakres danych w payloadzie zależy od uprawnienia do szczegółów audytu.
+Na karcie badania przejdź do sekcji `Historia działań w badaniu` i wybierz `Pobierz dane JSON`. Program nie ma ekranu do przeglądania ani filtrowania wpisów, dlatego według czasu, użytkownika, typu działania i obiektu filtrujesz pobrany plik we własnym narzędziu. Zakres danych w pliku zależy od uprawnienia do szczegółów audytu.
 
 ## Zweryfikuj łańcuch integralności
 
-Weryfikacja sprawdza powiązanie kolejnych wpisów za pomocą hashy. Wynik zapisuje zakres kontroli i wskazuje ewentualną przerwę. Weryfikację wykonuj:
+W tej samej sekcji wybierz `Sprawdź integralność`. Weryfikacja sprawdza powiązanie kolejnych wpisów za pomocą hashy. Wynik zapisuje zakres kontroli i wskazuje ewentualną przerwę. Weryfikację wykonuj:
 
 - przed blokadą bazy,
 - przed kluczowym eksportem,

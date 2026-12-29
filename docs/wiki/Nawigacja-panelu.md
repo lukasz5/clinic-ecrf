@@ -45,17 +45,28 @@ Karta badania i dedykowane ekrany badania łącznie obejmują informacje i dzia�
 - retencji i archiwizacji,
 - procesów regulowanych.
 
+Podczas konfiguracji karta pokazuje sekcję `Przygotowanie badania`. Wymienia ona kolejne kroki, oznacza gotowe i prowadzi do tego, który trzeba wykonać teraz.
+
 Widoczne przyciski wynikają z uprawnień. System zachowuje zakres ośrodka także po przejściu do karty uczestnika i kontroli danych.
 
 ## Ekrany specjalistyczne
 
-W bieżącym kandydacie wydania część ekranów specjalistycznych, między innymi `Zmiany protokołu i nadzór operacyjny`, `Interoperacyjność i uzgadnianie danych`, `Przechowywanie i archiwizacja danych` oraz `Panel procesów regulowanych`, nie ma jeszcze skrótu na karcie badania. Otwieraj je wyłącznie z zatwierdzonego odnośnika przekazanego przez administratora środowiska. Nie konstruuj adresu ręcznie ani nie zapisuj odnośnika do innego badania.
+Odnośniki do ekranów specjalistycznych znajdują się u góry karty badania. Zestaw zależy od uprawnień:
 
-Brak skrótu nie oznacza braku kontroli dostępu: każda próba otwarcia ekranu nadal podlega aktywnemu członkostwu, roli, zakresowi ośrodka, szkoleniu oraz, zależnie od funkcji, dodatkowemu uprawnieniu regulowanemu. Dodanie pełnych skrótów do interfejsu pozostaje pozycją backlogu produktu.
+| Odnośnik | Do czego służy |
+| --- | --- |
+| `Wersje konfiguracji badania` | Utworzenie i niezależne zatwierdzenie pakietu konfiguracji |
+| `Konfiguracja funkcji regulowanych` | Wybór profilu badania i dodatkowe uprawnienia |
+| `Zmiany protokołu i nadzór` | Poprawki, ponowne zgody, odchylenia, blokady danych, przegląd uprawnień |
+| `Kontrola i eksport danych` | Lista zadań, wskaźniki i eksporty |
+| `Mapowania i uzgadnianie danych` | Mapowania FHIR i HL7 oraz decyzje o odebranych danych |
+| `Przechowywanie i archiwizacja` | Retencja, blokady usunięcia i kopie archiwalne |
+
+Każde otwarcie ekranu podlega kontroli członkostwa, roli, zakresu ośrodka i szkolenia, a przy części funkcji także dodatkowego uprawnienia. Jeżeli nie widzisz odnośnika, sprawdź swoją rolę w badaniu.
 
 ## Karta uczestnika
 
-Karta uczestnika porządkuje proces od screeningu do zakończenia udziału. Znajdziesz w niej kwalifikację, zgody, wizyty, formularze, query, przeglądy danych, podpisy, kopie poświadczone i zdarzenia bezpieczeństwa.
+Karta uczestnika porządkuje proces od screeningu do zakończenia udziału. Znajdziesz w niej kwalifikację, zgody, wizyty, formularze, query, przeglądy danych, podpisy, kopie poświadczone i zdarzenia bezpieczeństwa. Kartę otworzysz z listy uczestników na karcie badania.
 
 ## Komunikaty
 

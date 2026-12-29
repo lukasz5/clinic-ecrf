@@ -61,5 +61,11 @@ RUN apk upgrade --no-cache libcrypto3 libssl3 brotli-libs \
     && chown -R nginx:nginx /var/cache/nginx
 COPY docker/nginx/public.conf /etc/nginx/conf.d/default.conf
 COPY --from=public-render --chown=nginx:nginx /app/storage/app/public-site /usr/share/nginx/html
+# Blog states and the date map that selects one of them. The map compares UTC times.
+ENV TZ=UTC
+COPY --from=public-render --chown=nginx:nginx /app/storage/app/public-site-states/states /usr/share/nginx/states
+COPY --from=public-render /app/storage/app/public-site-states/site-state.conf /etc/nginx/conf.d/site-state.conf
 USER nginx
+# An invalid configuration must fail the build, not the deployment.
+RUN nginx -t && rm -f /tmp/nginx.pid
 EXPOSE 8080

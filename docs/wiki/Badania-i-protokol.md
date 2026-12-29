@@ -25,13 +25,13 @@ Nowe badanie rozpoczyna pracę jako wersja robocza. Zespół może przygotować 
 | Status | Znaczenie operacyjne |
 | --- | --- |
 | Wersja robocza | Konfiguracja protokołu i metadanych |
-| Uruchamianie | Przygotowanie gotowości badania i ośrodków |
+| Przygotowanie | Przygotowanie gotowości badania i ośrodków |
 | Rekrutacja | Screening i włączanie uczestników |
-| Aktywne | Realizacja wizyt i zbieranie danych |
-| Wstrzymane | Kontrolowana przerwa operacyjna |
+| Aktywny | Realizacja wizyt i zbieranie danych |
+| Wstrzymany | Kontrolowana przerwa operacyjna |
 | Baza zablokowana | Uzgodnione dane zabezpieczone przed zmianą |
-| Zamknięte | Zakończona praca operacyjna |
-| Zarchiwizowane | Dane objęte procesem archiwizacji |
+| Zamknięty | Zakończona praca operacyjna |
+| Zarchiwizowany | Dane objęte procesem archiwizacji |
 
 Każda zmiana statusu powinna odpowiadać decyzji opisanej w planie prowadzenia badania.
 
@@ -61,6 +61,17 @@ System niezależnie sprawdza, czy istnieją:
 
 Zaznaczenie checklisty nie omija tych kontroli.
 
+## Utwórz i zatwierdź pakiet konfiguracji
+
+Pakiet utrwala protokół, ośrodki, formularze, wizyty, zgody i aktywny profil. W ustawieniach domyślnych program wymaga zatwierdzonego pakietu przed uruchomieniem badania.
+
+1. Na karcie badania otwórz `Wersje konfiguracji badania`.
+2. W sekcji `Co obejmie nowy pakiet` sprawdź liczbę zatwierdzonych elementów i listę wersji roboczych.
+3. Wybierz `Utwórz pakiet konfiguracji`.
+4. Druga uprawniona osoba otwiera `Przejrzyj utrwaloną konfigurację`, porównuje ją z protokołem, wpisuje hasło i wybiera `Zatwierdź niezależnie`.
+
+**Rezultat:** pakiet ma status zatwierdzony i sumę kontrolną. Autor nie zatwierdzi własnego pakietu. Ekran nie ma przycisku odrzucenia, dlatego uwagi zbierz przed utworzeniem pakietu.
+
 ## Uruchom badanie krok po kroku
 
 1. Otwórz kartę badania i sekcję `Gotowość badania`.
@@ -81,17 +92,20 @@ Po zatwierdzonym odblokowaniu bazy badanie pozostaje wstrzymane. Wznowienie jest
 
 ## Zablokuj bazę
 
-Blokadę wykonaj po zakończeniu uzgodnień, zamknięciu wymaganych query, przeglądach i podpisach. Operacja wymaga hasła i uzasadnienia. Odblokowanie rozpoczyna się wnioskiem, a decyzję podejmuje druga uprawniona osoba.
+> W wersji 0.5.1 blokady bazy nie da się dokończyć z samych ekranów. Program wymaga aktualnego podsumowania zamknięcia (closeout), które przygotowuje jedna osoba, a zatwierdza druga, i nie ma dla niego formularza. Bez zatwierdzonego podsumowania przycisk `Zablokuj bazę` kończy się odmową. Sposób jego przygotowania ustal z administratorem środowiska przed startem badania.
+
+Blokadę wykonaj po zakończeniu uzgodnień, zamknięciu wymaganych query, przeglądach i podpisach. Badanie musi mieć status `Aktywny` albo `Wstrzymany`, każdy uczestnik status `Ukończony`, `Wycofany` albo `Niezakwalifikowany`, a każdy formularz status `Zablokowany`. Operacja wymaga hasła i uzasadnienia. Odblokowanie rozpoczyna się wnioskiem, a decyzję podejmuje druga uprawniona osoba.
 
 ### Checklista operacyjna przed blokadą
 
-1. Otwórz `Kontrola danych` i rozstrzygnij wymagane zadania.
+1. Otwórz `Kontrola i eksport danych` i rozstrzygnij wymagane zadania.
 2. Zamknij query objęte planem lock.
 3. Potwierdź wymagane SDV/SDR i podpisy dla aktualnych rewizji.
 4. Uzgodnij dane Safety i źródła zewnętrzne.
 5. Rozstrzygnij otwarte odchylenia, re-consent i wnioski o odblokowanie.
 6. Utwórz kontrolowany eksport i sprawdź manifest.
-7. W karcie badania wpisz uzasadnienie i hasło, a następnie wybierz `Zablokuj bazę`.
+7. Potwierdź, że podsumowanie zamknięcia jest aktualne i zatwierdzone przez drugą osobę.
+8. W karcie badania wpisz uzasadnienie i hasło, a następnie wybierz `Zablokuj bazę`.
 
 **Rezultat:** badanie ma status `Baza zablokowana`, rośnie numer generacji blokady, a operacje modyfikujące są odrzucane.
 
@@ -99,7 +113,7 @@ Jeżeli korekta jest konieczna, uprawniona osoba składa wniosek, a inna osoba w
 
 ## Zamknij badanie
 
-Po blokadzie bazy uprawniona osoba może zamknąć badanie. Przed zamknięciem potwierdź wykonanie eksportu, przekazanie wymaganych kopii, ustawienie retencji i zabezpieczenie archiwum.
+Badanie można zamknąć dopiero po blokadzie bazy, więc ten etap także zależy od zatwierdzonego podsumowania zamknięcia. Przed zamknięciem potwierdź wykonanie eksportu, przekazanie wymaganych kopii, ustawienie retencji i zabezpieczenie archiwum.
 
 **Rezultat:** zamknięte badanie jest dostępne do kontrolowanego odczytu, audytu i procesów archiwalnych. Zamknięcie nie usuwa danych ani historii.
 
@@ -112,6 +126,7 @@ Po blokadzie bazy uprawniona osoba może zamknąć badanie. Przed zamknięciem p
 | Brak aktywnego harmonogramu | Dodaj pozycję harmonogramu z opublikowanym formularzem |
 | Brak przeszkolonego właściciela | Członkostwo całego badania, właściwa rola i aktualne szkolenie |
 | Badanie wstrzymane lub zablokowane | Użyj kontrolowanego wznowienia lub workflow odblokowania |
+| Brak podsumowania zamknięcia przy `Zablokuj bazę` | W wersji 0.5.1 nie ma ekranu do jego przygotowania; skontaktuj się z administratorem środowiska |
 | Niezgodny zestaw konfiguracji | Wycofaj zmianę albo opublikuj nowy, integralny zestaw zgodnie z procesem |
 
 Zmiany wersji protokołu opisuje strona [Zmiany protokołu i odchylenia](Zmiany-protokolu-i-odchylenia). Pełna kolejność pracy: [Podręcznik użytkownika](Podrecznik-uzytkownika).

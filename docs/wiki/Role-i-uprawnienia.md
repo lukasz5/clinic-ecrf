@@ -28,7 +28,7 @@ Rola organizacyjna i rola w badaniu są niezależne. Administrator organizacji n
 | Audytor | Odczyt danych i historii działań |
 | Tylko odczyt | Przegląd danych bez operacji zmieniających |
 
-Konkretny plan delegacji organizacji może dodatkowo zawęzić zadania każdej roli.
+Na ekranie role Data Manager, Monitor, Medical Coder i Safety Officer nazywają się: `Menedżer danych`, `Monitor badania`, `Koder medyczny` i `Specjalista ds. bezpieczeństwa`. Konkretny plan delegacji organizacji może dodatkowo zawęzić zadania każdej roli.
 
 ## Zakres ośrodka
 
@@ -57,7 +57,7 @@ Wnioskodawca przygotowuje operację, a druga uprawniona osoba sprawdza dowody i 
 
 ## Okresowy przegląd dostępu
 
-W profilu A administrator uruchamia kampanię recertyfikacji. Każde członkostwo otrzymuje decyzję `pozostaw`, `zmień` albo `odbierz`. Decyzję o własnym dostępie podejmuje inna osoba. Wynik i uzasadnienie trafiają do historii działań.
+Na ekranie `Zmiany protokołu i nadzór` administrator uruchamia okresowy przegląd uprawnień. Każde członkostwo otrzymuje decyzję `pozostaw`, `zmień` albo `odbierz`. Decyzję o własnym dostępie podejmuje inna osoba. Wynik i uzasadnienie trafiają do historii działań.
 
 ## Macierz typowych operacji
 
@@ -85,7 +85,7 @@ Tabela pokazuje bazowe możliwości aplikacji. Bieżący status rekordu, zakres 
 2. W sekcji `Użytkownicy, role i szkolenia` wybierz użytkownika.
 3. Wskaż rolę.
 4. Wybierz `Całe badanie` albo konkretny ośrodek.
-5. Zaznacz `Szkolenie potwierdzone` wyłącznie na podstawie dowodu i, jeżeli dotyczy, wpisz `Szkolenie ważne do`.
+5. Zaznacz `Szkolenie potwierdzone` wyłącznie na podstawie dowodu i, jeżeli dotyczy, wpisz `Szkolenie delegacji ważne do`. Własnego szkolenia nie potwierdzisz, robi to inna uprawniona osoba.
 6. Wybierz `Przypisz rolę`.
 
 **Rezultat:** członkostwo pojawia się w tabeli i obowiązuje wyłącznie w zapisanym zakresie.
@@ -96,7 +96,7 @@ Brak potwierdzenia szkolenia lub upływ jego terminu działa fail-closed dla ope
 
 ## Wykonaj recertyfikację
 
-1. W `Profil A` utwórz kampanię, podając okres, termin decyzji i datę kolejnego przeglądu.
+1. W `Zmiany protokołu i nadzór` utwórz kampanię, podając okres, termin decyzji i datę kolejnego przeglądu.
 2. Dla każdego zapisanego członkostwa wybierz `Pozostaw dostęp`, `Zmień dostęp` albo `Odbierz dostęp`.
 3. Przy zmianie wskaż zatwierdzoną rolę, a przy każdej decyzji wpisz uzasadnienie.
 4. Pozycję własnego członkostwa pozostaw do decyzji innej osoby.

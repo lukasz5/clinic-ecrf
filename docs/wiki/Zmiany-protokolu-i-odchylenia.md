@@ -2,12 +2,12 @@
 
 ## Przygotuj poprawkę protokołu
 
-W profilu A otwórz `Zmiany protokołu i nadzór operacyjny`. Poprawka zawiera:
+Na karcie badania otwórz `Zmiany protokołu i nadzór`. Poprawka zawiera:
 
 - tytuł i docelową wersję protokołu,
 - podsumowanie oraz uzasadnienie,
 - docelowy zapis protokołu,
-- analizę wpływu na dane, CRF, uczestników, Safety, integracje i szkolenia,
+- analizę wpływu na zgodę, zbieranie danych, bezpieczeństwo, działania operacyjne i integracje,
 - poziom ryzyka,
 - decyzję o ponownej zgodzie.
 
@@ -17,7 +17,7 @@ System tworzy porównanie zmian i prowadzi poprawkę przez wersję roboczą, tes
 
 ### Utwórz poprawkę
 
-1. Otwórz kartę badania i przejdź do `Profil A`.
+1. Otwórz kartę badania i przejdź do `Zmiany protokołu i nadzór`.
 2. W sekcji `Nowa poprawka` wpisz tytuł i nową wersję.
 3. Wprowadź podsumowanie oraz docelowy zapis protokołu jako obiekt JSON.
 4. Opisz wpływ na zgodę, zbieranie danych, bezpieczeństwo, działania operacyjne i integracje.
@@ -25,7 +25,7 @@ System tworzy porównanie zmian i prowadzi poprawkę przez wersję roboczą, tes
 6. Jeżeli potrzebna jest ponowna zgoda, wskaż zatwierdzony dokument oznaczony jako wymagający re-consent i termin w dniach.
 7. Wybierz `Utwórz poprawkę i porównanie zmian`.
 
-**Rezultat:** powstaje poprawka ze statusem draft, automatycznym diffem względem aktywnej wersji i zapisaną analizą wpływu. Pusty diff, błędny numer protokołu albo nieciągła wersja są odrzucane.
+**Rezultat:** powstaje poprawka ze statusem `Wersja robocza`, automatycznym porównaniem względem aktywnej wersji i zapisaną analizą wpływu. Pusty diff, błędny numer protokołu albo nieciągła wersja są odrzucane.
 
 ## Zatwierdź nową wersję ICF
 
@@ -48,12 +48,12 @@ Otwarte, przeterminowane albo odrzucone zadanie może zatrzymać dalsze zbierani
 ## Przeprowadź poprawkę przez etapy
 
 1. Na stronie szczegółów sprawdź automatyczne `Porównanie zmian` i pełną `Analizę wpływu`.
-2. Udokumentuj testy i przejdź z draftu do `Testy`.
-3. Niezależna od autora osoba sprawdza wynik UAT i przechodzi do `Testy akceptacyjne`.
-4. Przed produkcją potwierdź zatwierdzony docelowy zestaw konfiguracji, aktualność builda bazowego i dokument re-consent.
-5. Niezależna osoba wpisuje uzasadnienie, własne hasło i publikuje zmianę do `Produkcja`.
+2. W `Wersje konfiguracji badania` utwórz pakiet, wskazując tę poprawkę, i poproś drugą osobę o jego zatwierdzenie.
+3. Na stronie poprawki udokumentuj testy i użyj `Przejdź dalej`, aby ustawić etap `Testy`.
+4. Osoba inna niż autor sprawdza wynik i w ten sam sposób ustawia `Testy akceptacyjne`.
+5. Osoba inna niż autor wpisuje uzasadnienie oraz własne hasło i ustawia `Opublikowana`. Hasło jest potrzebne tylko na tym etapie.
 
-Dozwolona jest wyłącznie kolejność draft → test → UAT → produkcja. Autor nie może zatwierdzić UAT ani produkcji. Jeśli produkcyjna wersja lub bazowy zestaw konfiguracji zmieniły się w międzyczasie, system wymaga nowej analizy wpływu.
+Dozwolona jest wyłącznie kolejność `Wersja robocza` → `Testy` → `Testy akceptacyjne` → `Opublikowana`. Autor nie może zatwierdzić dwóch ostatnich etapów. Jeśli produkcyjna wersja lub bazowy zestaw konfiguracji zmieniły się w międzyczasie, system wymaga nowej analizy wpływu.
 
 **Rezultat publikacji:** numer i dane protokołu zostają zaktualizowane, aktywowany jest docelowy zestaw konfiguracji, a wymagane zadania re-consent trafiają na listę pracy.
 
@@ -61,7 +61,7 @@ Dozwolona jest wyłącznie kolejność draft → test → UAT → produkcja. Aut
 
 Podaj zakres badania, ośrodka albo uczestnika, kategorię, tytuł, opis, priorytet, czas wykrycia, termin i osobę odpowiedzialną. Kategorie obejmują między innymi kwalifikację, zgodę, okno wizyty, leczenie, zbieranie danych i bezpieczeństwo.
 
-1. W `Profil A` przejdź do `Zgłoś odchylenie`.
+1. W `Zmiany protokołu i nadzór` przejdź do `Zgłoś odchylenie`.
 2. Wybierz uczestnika lub ośrodek; pozostaw oba puste tylko dla zakresu całego badania.
 3. Wskaż kategorię i priorytet.
 4. Wpisz opis faktów oraz czas wykrycia.
@@ -91,7 +91,7 @@ Soft freeze można zastosować dla całego badania, uczestnika albo formularza. 
 
 ### Zastosuj soft freeze
 
-1. W `Profil A` wybierz zakres: badanie, uczestnik albo formularz eCRF.
+1. W `Zmiany protokołu i nadzór` wybierz zakres: badanie, uczestnik albo formularz eCRF.
 2. Wskaż obiekt odpowiadający zakresowi.
 3. Podaj powód o długości co najmniej 10 znaków.
 4. Wybierz `Aktywuj blokadę danych`.

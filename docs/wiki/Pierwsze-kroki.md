@@ -2,7 +2,7 @@
 
 ## Przygotuj dostęp
 
-Do pracy potrzebujesz adresu środowiska Clinic eCRF, indywidualnego konta oraz aktualnej przeglądarki. Administrator przekazuje zaproszenie jednorazowym linkiem, który jest ważny przez 72 godziny.
+Do pracy potrzebujesz adresu środowiska Clinic eCRF, indywidualnego konta oraz aktualnej przeglądarki. Zaproszenie z jednorazowym linkiem przychodzi pocztą elektroniczną i jest ważne przez 72 godziny.
 
 Przed rozpoczęciem pracy sprawdź:
 
@@ -19,16 +19,16 @@ Przed rozpoczęciem pracy sprawdź:
 2. Sprawdź nazwę organizacji oraz adres e-mail.
 3. Ustaw silne, indywidualne hasło.
 4. Powtórz hasło i wybierz `Aktywuj konto`.
-5. Zaloguj się i przejdź proces MFA, jeżeli jest wymagany w środowisku.
+5. Przy kolejnym logowaniu wpisz kod z wiadomości e-mail, jeżeli środowisko wymaga drugiego składnika.
 
-Jeżeli link wygasł, poproś administratora o nowe zaproszenie. Administrator generuje link ponownie i przekazuje go wybranym kanałem organizacji.
+Jeżeli link wygasł, poproś administratora o nowe zaproszenie. Administrator wysyła je z ekranu `Użytkownicy`.
 
 ## Zaloguj się
 
 1. Otwórz ekran `Logowanie`.
 2. Wpisz adres e-mail i hasło.
 3. Wybierz `Zaloguj się`.
-4. Na ekranie MFA wpisz aktualny kod, gdy pojawi się takie wymaganie.
+4. Jeżeli pojawi się ekran `Potwierdź logowanie`, wpisz sześciocyfrowy kod wysłany na adres e-mail konta. Kod jest ważny przez 10 minut.
 5. Sprawdź nazwę użytkownika i organizacji w nagłówku.
 
 Po kilku nieudanych próbach system może czasowo ograniczyć kolejne logowania. Odczekaj wskazany czas albo skontaktuj się z administratorem.
@@ -68,9 +68,10 @@ Pozycje widoczne w aplikacji zależą od uprawnień:
 - `Pulpit`: skrót do dostępnych badań i zadań;
 - `Badania`: lista badań w Twoim zakresie;
 - karta badania: status, ośrodki, uczestnicy, wersje CRF i konfiguracja protokołu;
-- `Kontrola danych`: zadania Data Management, query, przeglądy, podpisy, odblokowania i eksporty;
+- `Kontrola i eksport danych`: lista zadań, query, przeglądy, podpisy, odblokowania i eksporty;
 - karta uczestnika: kwalifikacja, zgody, wizyty, formularze, query i zdarzenia bezpieczeństwa;
-- `Profil A`: poprawki protokołu, re-consent, odchylenia, soft freeze oraz recertyfikacja dostępu, jeśli profil jest aktywny;
+- `Wersje konfiguracji badania`: pakiety konfiguracji i ich niezależne zatwierdzenie;
+- `Zmiany protokołu i nadzór`: poprawki protokołu, ponowne zgody, odchylenia, blokady danych oraz okresowy przegląd uprawnień;
 - `Historia działań w badaniu`: pobranie historii i sprawdzenie jej integralności.
 
 Nie zapisuj bezpośredniego adresu karty uczestnika jako jedynej drogi dostępu. Po zmianie roli lub zakresu system może prawidłowo odmówić otwarcia wcześniej dostępnego adresu.
