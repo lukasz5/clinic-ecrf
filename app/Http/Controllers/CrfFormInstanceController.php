@@ -96,17 +96,7 @@ class CrfFormInstanceController extends Controller
         $gate->assertCaptureAllowed($instance->visit->subject);
         $validated = $request->validate([
             'data' => ['required_without:fields'],
-            'fields' => ['required_without:data', 'array'],
-            'fields.*' => ['array'],
-            'fields.*.path' => ['required_with:fields', 'string'],
-            'fields.*.value' => ['sometimes', 'nullable'],
-            'fields.*.values' => ['sometimes', 'array'],
-            'fields.*.values.*' => ['string', 'max:500'],
-            'fields.*.missing_code' => ['sometimes', 'nullable', 'string', 'max:40'],
-            'fields.*.missing_reason' => ['sometimes', 'nullable', 'string', 'max:1000'],
-            'fields.*.partial_year' => ['sometimes', 'nullable', 'string', 'max:4'],
-            'fields.*.partial_month' => ['sometimes', 'nullable', 'string', 'max:2'],
-            'fields.*.partial_day' => ['sometimes', 'nullable', 'string', 'max:2'],
+            ...CrfInputNormalizer::FIELD_RULES,
             'expected_revision' => ['required', 'integer', 'min:0'],
             'reason' => ['nullable', 'string', 'max:2000'],
         ]);
@@ -115,6 +105,7 @@ class CrfFormInstanceController extends Controller
                 $instance->form->schema_definition,
                 $validated['fields'],
                 $instance->visit->subject->site->timezone,
+                $instance->data ?? [],
             )
             : $this->decodeData($validated['data']);
         $updated = $service->save($instance, $data, $validated['expected_revision'], $validated['reason'] ?? null, $request->user(), $request);

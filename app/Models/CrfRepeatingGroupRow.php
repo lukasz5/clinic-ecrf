@@ -72,6 +72,11 @@ class CrfRepeatingGroupRow extends Model
         return $this->belongsTo(StudyBuildRelease::class);
     }
 
+    public function tombstonedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'tombstoned_by');
+    }
+
     private static function assertDataHash(self $row): void
     {
         $actual = hash('sha256', CanonicalJson::encode($row->data));

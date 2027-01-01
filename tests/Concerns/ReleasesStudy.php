@@ -33,8 +33,9 @@ trait ReleasesStudy
     /**
      * @param  list<string>  $visits
      * @param  list<array<string, mixed>>  $extraFields
+     * @param  array<string, mixed>  $definition  other parts of the form, for example tables
      */
-    protected function releasedStudy(string $language = 'pl', array $visits = ['V1'], string $phase = 'recruiting', array $extraFields = []): Study
+    protected function releasedStudy(string $language = 'pl', array $visits = ['V1'], string $phase = 'recruiting', array $extraFields = [], array $definition = []): Study
     {
         $tenant = Tenant::factory()->create();
         foreach (['admin' => 'tenant_admin', 'manager' => 'member', 'investigator' => 'member', 'monitor' => 'member'] as $name => $role) {
@@ -54,6 +55,7 @@ trait ReleasesStudy
         $send($this->admin, "{$url}/forms", ['code' => 'BASELINE', 'name' => 'Wizyta bazowa', 'version' => 1, 'schema_definition' => json_encode([
             'version' => 'clinic-crf.v1',
             'fields' => [['path' => 'visit.performed', 'type' => 'choice', 'label' => 'Czy wizyta się odbyła', 'required' => true, 'options' => ['tak', 'nie']], ...$extraFields],
+            ...$definition,
         ])]);
         $form = $study->forms()->sole();
         $send($this->manager, "/forms/{$form->id}/publish");

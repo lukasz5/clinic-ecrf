@@ -27,7 +27,7 @@ class DataQueryController extends Controller
         $access->assertSubject($request->user(), $instance->visit->subject, 'query.manage');
         $gate->assertReviewAllowed($instance->visit->subject);
         $data = $request->validate([
-            'field_path' => ['required', 'string', 'max:120'],
+            'field_path' => ['required', 'string', 'max:255'],
             'question' => ['required', 'string', 'min:5', 'max:4000'],
             'priority' => ['sometimes', Rule::in(['low', 'normal', 'high', 'critical'])],
             'assigned_to' => ['nullable', 'integer', 'exists:users,id'],

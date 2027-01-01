@@ -49,6 +49,8 @@ Uprawniona osoba bez ograniczenia do jednego ośrodka wybiera `Utwórz eksport b
 
 Pakiet obejmuje między innymi dane JSON i CSV (jeden wiersz na odpowiedź), CDISC ODM 1.3.2 XML, paczkę rekonstrukcyjną, widok offline, audit events, podpisy, query, indeks hashy i `manifest.json`. Konkretna zawartość oraz cutoff są zapisane w manifeście.
 
+Wiersze tabel są we wszystkich plikach z danymi. W CSV pole wiersza ma ścieżkę `groups.tabela.identyfikator-wiersza.pole`, a w ODM każdy wiersz to osobny `ItemGroupData` z numerem wiersza w `ItemGroupRepeatKey`. CSV i ODM zawierają tylko aktualne wiersze. Usunięte, razem z powodem, są w JSON, w kopii HTML i w historii działań.
+
 ## Pobierz eksport
 
 Po statusie `Ukończony` wybierz `Pobierz`. Link jest dostępny w okresie ważności eksportu. Po pobraniu:

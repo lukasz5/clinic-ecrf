@@ -82,29 +82,24 @@ class AccessibilityBaselineTest extends TestCase
 
     public function test_rendered_crf_controls_keep_programmatic_names_and_unique_ids(): void
     {
-        $instance = (object) [
-            'id' => 77,
-            'data' => ['vitals' => ['temperature' => 37.2]],
-            'validation_errors' => ['notes' => ['Pole wymaga uzupełnienia.']],
-            'form' => (object) [
-                'schema_definition' => [
-                    'fields' => [
-                        ['path' => 'vitals.temperature', 'label' => 'Temperatura', 'type' => 'number', 'required' => true, 'unit' => '°C', 'precision' => 1],
-                        ['path' => 'status', 'label' => 'Status', 'type' => 'choice', 'options' => ['stabilny', 'niestabilny']],
-                        ['path' => 'symptoms', 'label' => 'Objawy', 'type' => 'multichoice', 'options' => ['ból', 'gorączka']],
-                        ['path' => 'notes', 'label' => 'Notatki', 'type' => 'text'],
-                    ],
-                ],
-            ],
+        $definition = [
+            ['path' => 'vitals.temperature', 'label' => 'Temperatura', 'type' => 'number', 'required' => true, 'unit' => '°C', 'precision' => 1],
+            ['path' => 'status', 'label' => 'Status', 'type' => 'choice', 'options' => ['stabilny', 'niestabilny']],
+            ['path' => 'symptoms', 'label' => 'Objawy', 'type' => 'multichoice', 'options' => ['ból', 'gorączka']],
+            ['path' => 'notes', 'label' => 'Notatki', 'type' => 'text'],
+            ['path' => 'onset', 'label' => 'Początek objawów', 'type' => 'partial_date'],
         ];
 
-        $fields = view('crf._fields', ['instance' => $instance, 'siteTimezone' => 'Europe/Warsaw'])->render();
+        $fields = view('crf._fields', [
+            'fields' => $definition, 'idPrefix' => 'crf-77', 'stored' => ['vitals' => ['temperature' => 37.2]],
+            'problems' => ['notes' => ['Pole wymaga uzupełnienia.']], 'siteTimezone' => 'Europe/Warsaw',
+        ])->render();
         [, $xpath] = $this->parseDocument('<!doctype html><html lang="pl"><head><title>CRF</title></head><body><main><form aria-label="Formularz CRF">'.$fields.'</form></main></body></html>');
 
         $this->assertControlsHaveAccessibleNames($xpath);
         $this->assertLabelsReferenceControls($xpath);
         $this->assertUniqueIds($xpath);
-        $this->assertSame(5, $xpath->query('//input[not(@type="hidden")] | //select | //textarea')->length);
+        $this->assertSame(8, $xpath->query('//input[not(@type="hidden")] | //select | //textarea')->length);
         $this->assertSame(1, $xpath->query('//textarea[@id="crf-77-3" and @aria-invalid="true" and @aria-describedby="crf-77-3-errors"]')->length);
         $this->assertSame(1, $xpath->query('//*[@id="crf-77-3-errors" and @role="alert"]')->length);
         $this->assertSame(1, $xpath->query('//input[@id="crf-77-0" and @required and @aria-required="true"]')->length);

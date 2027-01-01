@@ -37,7 +37,9 @@ class CrfRuleExecutionService
 
         $calculated = $this->engine->applyCalculations($schema, $data, $rows);
         $data = $calculated['data'];
-        $errors = $this->validator->validateData($schema, $data);
+        // A result left empty by a documented missing-data code is no mistake of the site: nobody can type it.
+        $unavailable = array_column(array_filter($calculated['results'], fn (array $result): bool => $result['status'] === 'not_applicable'), 'target');
+        $errors = array_diff_key($this->validator->validateData($schema, $data), array_flip($unavailable));
         $executions = [];
 
         foreach ($calculated['results'] as $result) {
@@ -58,7 +60,7 @@ class CrfRuleExecutionService
             $executions[] = [
                 'scope' => 'form',
                 'rule_id' => $result['id'],
-                'status' => $result['status'],
+                'status' => in_array($result['path'], $unavailable, true) ? 'not_applicable' : $result['status'],
                 'severity' => $result['severity'],
                 'input' => ['data' => $data],
                 'output' => ['path' => $result['path'], 'message' => $result['message']],
@@ -74,7 +76,9 @@ class CrfRuleExecutionService
             $maximum = isset($group['max_rows']) ? (int) $group['max_rows'] : null;
             $countPassed = $activeRows->count() >= $minimum && ($maximum === null || $activeRows->count() <= $maximum);
             if (! $countPassed) {
-                $errors[$group['path']][] = 'Liczba aktywnych wierszy grupy nie mieści się w granicach schematu.';
+                $errors[$group['path']][] = $activeRows->count() < $minimum
+                    ? "Za mało wierszy: jest {$activeRows->count()}, wymagane minimum to {$minimum}."
+                    : "Za dużo wierszy: jest {$activeRows->count()}, dozwolone maksimum to {$maximum}.";
             }
             $executions[] = [
                 'scope' => 'group_cardinality',
@@ -121,7 +125,7 @@ class CrfRuleExecutionService
                 ->with('form')
                 ->orderByDesc('revision')->orderByDesc('id')
                 ->first();
-            $localPresent = Arr::has($data, $rule['path']);
+            $localPresent = Arr::has($data, $rule['path']) && ! in_array($rule['path'], $unavailable, true);
             $sourcePresent = $source && Arr::has($source->data ?? [], $rule['source_field']);
             $passed = $localPresent && $sourcePresent
                 ? $this->validator->conditionMatches([
@@ -165,8 +169,9 @@ class CrfRuleExecutionService
         array $executions,
     ): void {
         foreach ($executions as $execution) {
-            $input = $execution['input'] ?? [];
-            $output = $execution['output'] ?? [];
+            // The hash has to match the snapshot as it is read back from the database.
+            $input = $this->asStored($execution['input'] ?? []);
+            $output = $this->asStored($execution['output'] ?? []);
             CrfRuleExecution::query()->create([
                 'uuid' => (string) Str::uuid(),
                 'study_id' => $instance->study_id,
@@ -189,5 +194,10 @@ class CrfRuleExecutionService
                 'executed_at' => now(),
             ]);
         }
+    }
+
+    private function asStored(array $snapshot): array
+    {
+        return json_decode(json_encode($snapshot, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
     }
 }

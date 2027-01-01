@@ -42,11 +42,29 @@ Jeżeli formularz został utworzony automatycznie, nie dodawaj duplikatu. Lista 
 
 **Rezultat:** zapis tworzy nową rewizję albo aktualizuje pierwszy stan formularza, uruchamia reguły serwerowe i aktualizuje listę błędów walidacyjnych. Nie opuszczaj strony przed komunikatem potwierdzającym.
 
-## Grupy powtarzalne
+## Tabele z powtarzalnymi wierszami
 
-Definicja `clinic-crf.v3` może zawierać grupę powtarzalną, na przykład leki, zdarzenia albo pomiary. Wersja 0.6.2 nie ma ekranu do dodawania ani poprawiania wierszy takiej grupy. Obsługuje je wyłącznie strona serwera, która pilnuje limitu wierszy, powodu korekty i historii.
+Formularz w wersji `clinic-crf.v3` może zawierać tabele, na przykład leki towarzyszące, zdarzenia albo serię pomiarów. Tabela jest pod polami formularza, a obok jej nazwy widać liczbę wierszy i dozwolone granice.
 
-Do czasu dodania ekranu zaplanuj stałą liczbę pól w formularzu v2, na przykład trzy zestawy pól na leki towarzyszące, albo osobną wizytę lub formularz dla każdego powtórzenia.
+### Dodaj wiersz
+
+1. Jeżeli zmieniasz też zwykłe pola formularza, najpierw wybierz `Zapisz dane`. Zapis wiersza odświeża stronę, a program ostrzeże o niezapisanych zmianach.
+2. Rozwiń `Dodaj wiersz` i wypełnij pola.
+3. Podaj `Powód dopisania wiersza`. Program pyta o niego, gdy formularz ma już zapisane dane.
+4. Wybierz `Dodaj wiersz`. Strona wróci do tej samej tabeli.
+
+Wiersz dostaje stały numer. Po usunięciu innego wiersza numery się nie przesuwają, więc zapytania i wydruki zawsze wskazują ten sam wpis.
+
+### Popraw lub usuń wiersz
+
+Rozwiń `Popraw lub usuń wiersz` pod właściwym wpisem. Obie czynności wymagają powodu. Usuniętego wiersza nie można przywrócić: jego treść, powód, osoba i czas pozostają na liście `Usunięte wiersze` i w historii działań. Jeżeli wiersz usunięto omyłkowo, dodaj nowy.
+
+### Kontrola tabeli
+
+- Błędy pokazują się przy wierszu i na liście `Do poprawy przed zakończeniem formularza`. Zapisany wiersz z błędem nie znika, ale formularza nie da się zakończyć.
+- Za mała albo za duża liczba wierszy także wstrzymuje zakończenie formularza.
+- Sumy i inne obliczenia z wierszy program aktualizuje przy każdym zapisie. Takich pól nie wpisujesz ręcznie. Gdy pole wchodzące do sumy ma kod braku danych, wynik pozostaje pusty, bo suma bez jednego składnika wyglądałaby na pełną. Tak samo działają minimum, maksimum i średnia. Pusty z tego powodu wynik nie wstrzymuje zakończenia formularza.
+- Zmiana wiersza zwiększa rewizję całego formularza, więc wcześniejsze SDV i SDR wymagają ponowienia.
 
 ## Popraw zapisaną wartość
 

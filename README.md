@@ -9,7 +9,7 @@ Instalujesz go na własnym serwerze. Strona projektu:
 trials. You host it yourself on PHP 8.4 and PostgreSQL. It covers study protocol, sites,
 visits, versioned forms, queries, signatures, database lock and export to CSV and
 CDISC ODM-XML 1.3.2, and it receives HL7 v2 and FHIR R4 messages for review. The user
-interface is in Polish. Version 0.6.2 is a technical candidate: each study needs its own
+interface is in Polish. Version 0.7.0 is a technical candidate: each study needs its own
 validation before real data is collected.
 
 Repozytorium ma własny runtime, bazę, klucze, testy, CI i proces wydania. Docelowa
@@ -17,7 +17,7 @@ integracja ze StrefąAnkiet będzie używać wyłącznie wersjonowanego API/OIDC
 adaptery Core/OIDC pozostają planowane. Nakładka nie współdzieli tabel `surveys`,
 `interviews`, `answers`, sesji ani `APP_KEY`.
 
-> **Status:** techniczny kandydat EDC/eCRF 0.6.2 dla profili A/B/C/D/MIXED.
+> **Status:** techniczny kandydat EDC/eCRF 0.7.0 dla profili A/B/C/D/MIXED.
 > Profil A obejmuje CRF v3, study-build, re-consent, deviations, freeze, closeout
 > i archiwizację; profil B — safety/PV/E2B outbox, CTIS companion, RTSM i IMP;
 > profile C/D — kontrolowane wykonanie CIP/PSP, urządzenia, laboratorium, QC i CAPA.

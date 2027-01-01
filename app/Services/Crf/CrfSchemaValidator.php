@@ -52,7 +52,7 @@ class CrfSchemaValidator
             'fields.*.max' => ['sometimes', 'numeric'],
             'fields.*.precision' => ['sometimes', 'integer', 'between:0,10'],
             'fields.*.options' => ['sometimes', 'array', 'min:1'],
-            'fields.*.options.*' => ['string', 'max:200', 'distinct', 'not_regex:/^\s*$/u'],
+            'fields.*.options.*' => ['string', 'max:200', 'not_regex:/^\s*$/u'],
             'fields.*.source' => ['sometimes', 'string', 'in:site,subject,device,ehr,derived'],
             'fields.*.min_length' => ['sometimes', 'integer', 'between:0,100000'],
             'fields.*.max_length' => ['sometimes', 'integer', 'between:1,100000'],
@@ -60,7 +60,7 @@ class CrfSchemaValidator
         if ($advanced) {
             $rules += [
                 'fields.*.missing_codes' => ['sometimes', 'array', 'min:1'],
-                'fields.*.missing_codes.*' => ['string', 'distinct', 'in:'.implode(',', self::MISSING_CODES)],
+                'fields.*.missing_codes.*' => ['string', 'in:'.implode(',', self::MISSING_CODES)],
                 'fields.*.missing_reason_required' => ['sometimes', 'boolean'],
                 'fields.*.visible_when' => ['sometimes', 'array'],
                 'fields.*.required_when' => ['sometimes', 'array'],
@@ -92,12 +92,12 @@ class CrfSchemaValidator
                 'groups.*.fields.*.max' => ['sometimes', 'numeric'],
                 'groups.*.fields.*.precision' => ['sometimes', 'integer', 'between:0,10'],
                 'groups.*.fields.*.options' => ['sometimes', 'array', 'min:1'],
-                'groups.*.fields.*.options.*' => ['string', 'max:200', 'distinct', 'not_regex:/^\s*$/u'],
+                'groups.*.fields.*.options.*' => ['string', 'max:200', 'not_regex:/^\s*$/u'],
                 'groups.*.fields.*.source' => ['sometimes', 'string', 'in:site,subject,device,ehr'],
                 'groups.*.fields.*.min_length' => ['sometimes', 'integer', 'between:0,100000'],
                 'groups.*.fields.*.max_length' => ['sometimes', 'integer', 'between:1,100000'],
                 'groups.*.fields.*.missing_codes' => ['sometimes', 'array', 'min:1'],
-                'groups.*.fields.*.missing_codes.*' => ['string', 'distinct', 'in:'.implode(',', self::MISSING_CODES)],
+                'groups.*.fields.*.missing_codes.*' => ['string', 'in:'.implode(',', self::MISSING_CODES)],
                 'groups.*.fields.*.missing_reason_required' => ['sometimes', 'boolean'],
                 'groups.*.fields.*.visible_when' => ['sometimes', 'array'],
                 'groups.*.fields.*.required_when' => ['sometimes', 'array'],
@@ -176,6 +176,7 @@ class CrfSchemaValidator
                 if (in_array($field['type'] ?? null, ['choice', 'multichoice'], true) && empty($field['options'])) {
                     $validator->errors()->add("fields.$index.options", 'Pole wyboru wymaga listy opcji.');
                 }
+                $this->assertUniqueLists($field, "fields.$index", fn (string $key, string $message) => $validator->errors()->add($key, $message));
                 foreach ($field['options'] ?? [] as $optionIndex => $option) {
                     if (is_string($option) && trim($option) === '') {
                         $validator->errors()->add("fields.$index.options.$optionIndex", 'Opcja musi zawierać niepustą wartość.');
@@ -253,13 +254,27 @@ class CrfSchemaValidator
                 $groupPath = $group['path'] ?? null;
                 if (is_string($groupPath)) {
                     $groups[$groupPath] = $group;
+                    if (collect($paths)->contains(fn (string $path): bool => explode('.', $path)[0] === $groupPath)) {
+                        $validator->errors()->add("groups.$groupIndex.path", 'Ścieżka tabeli koliduje z polem formularza.');
+                    }
                 }
                 if (isset($group['min_rows'], $group['max_rows']) && $group['min_rows'] > $group['max_rows']) {
                     $validator->errors()->add("groups.$groupIndex.max_rows", 'Maksymalna liczba wierszy nie może być mniejsza od minimalnej.');
                 }
                 $groupPaths = array_values(array_filter(array_column($group['fields'] ?? [], 'path'), 'is_string'));
+                // Queries, reviews and rule results store `table.row-uuid.name` in 160 characters.
+                foreach (['fields' => $groupPaths, 'rules' => array_filter(array_column($group['rules'] ?? [], 'id'), 'is_string')] as $part => $names) {
+                    if (is_string($groupPath) && collect($names)->contains(fn (string $name): bool => strlen($groupPath) + strlen($name) > 122)) {
+                        $validator->errors()->add("groups.$groupIndex.$part", 'Ścieżka tabeli razem ze ścieżką pola albo kodem reguły może mieć najwyżej 122 znaki.');
+                    }
+                }
                 if (count($groupPaths) !== count(array_unique($groupPaths))) {
                     $validator->errors()->add("groups.$groupIndex.fields", 'Ścieżki pól w grupie muszą być unikalne.');
+                }
+                if (collect($groupPaths)->contains(fn (string $path): bool => collect($groupPaths)->contains(
+                    fn (string $other): bool => str_starts_with($other, $path.'.'),
+                ))) {
+                    $validator->errors()->add("groups.$groupIndex.fields", 'Ścieżka pola w grupie koliduje z polem zagnieżdżonym.');
                 }
                 foreach ($group['fields'] ?? [] as $fieldIndex => $field) {
                     if (! is_array($field)) {
@@ -276,6 +291,7 @@ class CrfSchemaValidator
                     if (in_array($field['type'] ?? null, ['choice', 'multichoice'], true) && empty($field['options'])) {
                         $validator->errors()->add("groups.$groupIndex.fields.$fieldIndex.options", 'Pole wyboru wymaga listy opcji.');
                     }
+                    $this->assertUniqueLists($field, "groups.$groupIndex.fields.$fieldIndex", fn (string $key, string $message) => $validator->errors()->add($key, $message));
                     foreach ($field['options'] ?? [] as $optionIndex => $option) {
                         if (is_string($option) && trim($option) === '') {
                             $validator->errors()->add("groups.$groupIndex.fields.$fieldIndex.options.$optionIndex", 'Opcja musi zawierać niepustą wartość.');
@@ -465,7 +481,7 @@ class CrfSchemaValidator
             if ($field['type'] === 'date' && ! $this->validDate($value, 'Y-m-d')) {
                 $errors[$path][] = 'Data musi mieć format RRRR-MM-DD.';
             }
-            if ($field['type'] === 'datetime' && ! $this->validDateTime($value)) {
+            if ($field['type'] === 'datetime' && ! self::validDateTime($value)) {
                 $errors[$path][] = 'Data i czas muszą być zgodne z ISO 8601 i zawierać strefę czasową.';
             }
             if ($field['type'] === 'partial_date') {
@@ -539,6 +555,17 @@ class CrfSchemaValidator
         }
 
         return $results;
+    }
+
+    /** Uniqueness applies inside one list: two fields may both offer yes and no. */
+    private function assertUniqueLists(array $field, string $key, callable $fail): void
+    {
+        foreach (['options', 'missing_codes'] as $list) {
+            $values = is_array($field[$list] ?? null) ? array_filter($field[$list], 'is_string') : [];
+            if (count($values) !== count(array_unique($values))) {
+                $fail("$key.$list", 'Ta sama wartość występuje na liście więcej niż raz.');
+            }
+        }
     }
 
     private function validateMissingValue(array $field, array $value, string $path, array &$errors): void
@@ -884,7 +911,7 @@ class CrfSchemaValidator
         return $date !== false && $date->format($format) === $value;
     }
 
-    private function validDateTime(string $value): bool
+    public static function validDateTime(string $value): bool
     {
         if (preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/', $value) !== 1) {
             return false;

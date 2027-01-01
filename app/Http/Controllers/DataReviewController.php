@@ -24,7 +24,7 @@ class DataReviewController extends Controller
         $gate->assertReviewAllowed($instance->visit->subject);
         $data = $request->validate([
             'review_type' => ['required', 'in:sdv,sdr'],
-            'field_path' => ['nullable', 'string', 'max:150'],
+            'field_path' => ['nullable', 'string', 'max:160'],
             'notes' => ['nullable', 'string', 'max:4000'],
         ]);
 

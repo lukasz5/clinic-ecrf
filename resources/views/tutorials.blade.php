@@ -12,7 +12,7 @@
             <nav class="crumbs" aria-label="Ścieżka"><a href="{{ url('/') }}/">Clinic eCRF</a> / Samouczki</nav>
             <h1 class="page-title mt-5 max-w-3xl">Przygotuj badanie krok po kroku.</h1>
             <p class="lead mt-6">Zacznij od przykładowego protokołu, przygotuj formularz i sprawdź reguły. Potem przejdź przegląd konfiguracji z drugą uprawnioną osobą.</p>
-            <p class="mt-4 max-w-3xl">Całą próbę przeprowadź na danych syntetycznych, na własnej instalacji testowej. Maker i Reader otworzysz od razu w przeglądarce. Zrzuty ekranu pochodzą z wersji {{ config('marketing.open_source.version') }} i pokazują fikcyjne badania; kliknij obraz, aby go powiększyć.</p>
+            <p class="mt-4 max-w-3xl">Całą próbę przeprowadź na danych syntetycznych, na własnej instalacji testowej. Maker i Reader otworzysz od razu w przeglądarce. Zrzuty ekranu pochodzą z wersji 0.5.1 i pokazują fikcyjne badania; kliknij obraz, aby go powiększyć.</p>
             <nav class="mt-8 flex flex-wrap gap-3" aria-label="Wybierz samouczek">
                 <a class="button button-quiet" href="#pierwsze-badanie">1. Konfiguracja badania</a>
                 <a class="button button-quiet" href="#formularz">2. Formularz i reguły</a>
@@ -64,7 +64,7 @@
                     </li>
                     <li>Wróć do samouczka 1 i przypisz opublikowany formularz do wizyty w harmonogramie.</li>
                 </ol>
-                <p class="max-w-4xl">Reguły sprawdzasz w Readerze, zanim wczytasz pakiet do badania. Wizualny Maker projektuje formularze v2. Definicję v3 z powtarzalnymi wierszami możesz zapisać w badaniu, ale w wersji {{ config('marketing.open_source.version') }} wypełnianie takich wierszy pozostaje poza ekranami programu.</p>
+                <p class="max-w-4xl">Reguły sprawdzasz w Readerze, zanim wczytasz pakiet do badania. Wizualny Maker projektuje formularze v2. Formularz z tabelą, na przykład listą leków, wklejasz na karcie badania w sekcji <strong>Nowa wersja CRF</strong> jako definicję v3 w formacie JSON. Reader otwiera definicje v1 i v2, a formularz z tabelą sprawdź w osobnym badaniu testowym na danych syntetycznych. Wiersze tabeli ośrodek dodaje i poprawia w formularzu uczestnika.</p>
                 <div class="flex flex-wrap gap-3">
                     <a class="button button-main" href="{{ config('clinic.studio.maker_url') }}">Otwórz Maker</a>
                     <a class="button button-quiet" href="{{ config('clinic.studio.reader_url') }}">Otwórz Reader</a>

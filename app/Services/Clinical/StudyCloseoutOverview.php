@@ -13,6 +13,7 @@ use App\Models\StudyCloseoutSnapshot;
 use App\Models\Subject;
 use App\Support\ClinicalLabels;
 use App\Support\CloseoutBlockers;
+use App\Support\CrfFieldCatalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -137,19 +138,17 @@ class StudyCloseoutOverview
             ]);
 
         $incomplete = CrfFormInstance::query()->where('study_id', $study->id)->closedIncomplete()
-            ->with(['form', 'visit.subject'])->orderBy('id')->limit(self::LIST_LIMIT)->get();
+            ->with(['form', 'visit.subject', 'repeatingGroupRows'])->orderBy('id')->limit(self::LIST_LIMIT)->get();
         $reasons = AuditEvent::query()->where('study_id', $study->id)->where('event_type', 'crf.completed')
             ->where('entity_type', CrfFormInstance::class)->whereIn('entity_id', $incomplete->modelKeys())
             ->orderBy('id')->pluck('reason', 'entity_id');
 
         return $absent->toBase()->merge($incomplete->toBase()->map(function (CrfFormInstance $instance) use ($reasons): array {
-            $labels = collect($instance->form->schema_definition['fields'] ?? [])->pluck('label', 'path');
-
             return [
                 'subject' => $instance->visit->subject,
                 'form' => "{$instance->visit->code} / {$instance->form->code}",
                 'kind' => 'Niepełny po wycofaniu zgody: '.collect(array_keys($instance->validation_errors ?? []))
-                    ->map(fn (string $path): string => (string) $labels->get($path, $path))->implode(', '),
+                    ->map(fn (string $path): string => CrfFieldCatalog::label($instance, $path))->implode(', '),
                 'reason' => (string) $reasons->get($instance->id),
             ];
         }));

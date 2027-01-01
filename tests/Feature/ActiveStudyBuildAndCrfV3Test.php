@@ -19,6 +19,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\VisitTemplate;
 use App\Services\Audit\CanonicalJson;
+use App\Services\Clinical\ActiveConsentGate;
 use App\Services\Clinical\ActiveStudyBuildGate;
 use App\Services\Clinical\ProtocolAmendmentService;
 use App\Services\Clinical\StudyBuildReleaseService;
@@ -110,12 +111,19 @@ class ActiveStudyBuildAndCrfV3Test extends TestCase
             'subject_key' => 'SUB-001', 'status' => 'active', 'screened_at' => now()->subDay(),
             'enrolled_at' => now()->subHours(20), 'created_by' => $maker->id,
         ]);
+        $consentGate = app(ActiveConsentGate::class);
+        $requirement = $consentGate->currentRequirement($subject, 'main_icf', 'pl');
+        $evidence = $consentGate->decisionEvidence($subject, $requirement, 'given', 'paper', now()->subHour(), null);
         SubjectConsent::query()->create([
             'uuid' => (string) Str::uuid(), 'subject_id' => $subject->id,
             'consent_document_id' => $document->id, 'consent_type' => 'main_icf',
-            'document_version' => $document->version, 'document_sha256' => $document->document_sha256,
+            'document_version' => $requirement->document_version, 'document_sha256' => $document->document_sha256,
             'status' => 'given', 'method' => 'paper', 'decision_at' => now()->subHour(),
             'effective_at' => now()->subHour(), 'recorded_by' => $maker->id,
+            'study_build_release_id' => $requirement->study_build_release_id,
+            'study_build_consent_requirement_id' => $requirement->id,
+            'study_site_id' => $site->id, 'country_code' => 'PL', 'language_code' => 'pl',
+            'decision_evidence' => $evidence, 'decision_evidence_sha256' => hash('sha256', CanonicalJson::encode($evidence)),
         ]);
         $visit = SubjectVisit::query()->create([
             'uuid' => (string) Str::uuid(), 'study_id' => $study->id,

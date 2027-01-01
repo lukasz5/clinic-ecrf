@@ -92,9 +92,9 @@ Otwórz `Zmiany protokołu i nadzór` i sprawdź dokument, termin oraz status za
 
 Dozwolone przejścia zależą od bieżącego statusu. Dla pominięcia lub niewykonania wpisz powód, a dla wykonanej wizyty podaj faktyczną datę. Jeżeli wizyta wypada poza oknem protokołu, nie koryguj daty; zarejestruj odchylenie.
 
-### Nie mogę dodać wiersza grupy powtarzalnej
+### Nie mogę dodać wiersza do tabeli
 
-Wersja 0.6.2 nie ma ekranu do wpisywania wierszy grupy powtarzalnej, mimo że przyjmuje definicje `clinic-crf.v3` z takimi grupami. Rozwiązania zastępcze opisuje [Wizyty i wprowadzanie danych](Wizyty-i-wprowadzanie-danych).
+Przycisk `Dodaj wiersz` znika, gdy tabela ma największą dozwoloną liczbę wierszy, formularz jest podpisany albo zablokowany, uczestnik wycofał zgodę lub Twoja rola nie pozwala na zapis danych. Komunikat o zmianie w innej sesji oznacza, że ktoś zapisał formularz po otwarciu strony. Sprawdź aktualne dane i zapisz ponownie. Cały opis: [Wizyty i wprowadzanie danych](Wizyty-i-wprowadzanie-danych).
 
 ### Nie mogę utworzyć query
 

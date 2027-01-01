@@ -8,7 +8,7 @@ Query dokumentuje pytanie dotyczące konkretnego pola lub zestawu danych. Cykl o
 
 Monitor albo Data Manager otwiera formularz uczestnika i podaje:
 
-- pole wybrane z listy,
+- pole wybrane z listy; w formularzu z tabelą lista zawiera też całą tabelę i pola poszczególnych wierszy,
 - jasne pytanie.
 
 Ekran nie ma pól na priorytet, termin ani osobę odpowiedzialną. Jeżeli plan zarządzania danymi ich wymaga, prowadź je poza programem.
@@ -62,7 +62,7 @@ Zamknąć można wyłącznie query rozwiązane. Jeżeli nowe informacje podważa
 
 ## Eskaluj
 
-Wersja 0.6.2 nie ma ekranu do eskalacji, zmiany priorytetu ani wskazania właściciela query. Ekran `Kontrola i eksport danych` pokazuje wiek otwartych query i na tej podstawie zdecydujesz, które wymagają pilnego kontaktu z ośrodkiem. Decyzję o eskalacji zapisz zgodnie z planem zarządzania danymi.
+Wersja 0.7.0 nie ma ekranu do eskalacji, zmiany priorytetu ani wskazania właściciela query. Ekran `Kontrola i eksport danych` pokazuje wiek otwartych query i na tej podstawie zdecydujesz, które wymagają pilnego kontaktu z ośrodkiem. Decyzję o eskalacji zapisz zgodnie z planem zarządzania danymi.
 
 ## Otwórz ponownie
 
@@ -82,7 +82,7 @@ Po ponownym otwarciu poprzednia odpowiedź i decyzje pozostają w historii zdarz
 
 | Sytuacja | Znaczenie i działanie |
 | --- | --- |
-| Pola nie ma na liście | Sprawdź kod i wersję formularza |
+| Pola nie ma na liście | Sprawdź kod i wersję formularza. Pola usuniętego wiersza nie przyjmują nowych zapytań |
 | Aktywny wątek już istnieje | Kontynuuj istniejące query zamiast tworzyć duplikat |
 | Formularz podpisany lub zablokowany | Zastosuj kontrolowane odblokowanie, jeżeli query wymaga korekty |
 | Komunikat `Odpowiedź rozstrzyga inna osoba niż jej autor.` | Poproś niezależnego Monitora lub Data Managera o ocenę |

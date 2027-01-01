@@ -131,6 +131,9 @@ const crfForms = [...new Set(
         .filter(Boolean),
 )];
 
+// Every save reloads the page, so text typed in another form would disappear.
+const unsavedCrfForms = new Set(crfForms.filter((form) => form.hasAttribute('data-crf-restored')));
+
 crfForms.forEach((form) => {
     const fields = [...form.querySelectorAll('[data-crf-field]')];
     fields.forEach((field) => {
@@ -207,4 +210,30 @@ crfForms.forEach((form) => {
     form.addEventListener('change', synchronize);
     form.addEventListener('submit', synchronize);
     synchronize();
+    form.addEventListener('input', () => unsavedCrfForms.add(form));
 });
+
+if (crfForms.length) {
+    let leaving = false;
+    // Listens on the document, so a submit stopped by the form itself does not count.
+    document.addEventListener('submit', (event) => {
+        if (event.defaultPrevented) return;
+        // A second click would send the same row again.
+        if (leaving) {
+            event.preventDefault();
+            return;
+        }
+        const others = [...unsavedCrfForms].filter((form) => form !== event.target);
+        if (others.length && !window.confirm('Na tej stronie są niezapisane zmiany w innym formularzu albo wierszu. Po zapisaniu strona się odświeży i te zmiany znikną. Zapisać mimo to?')) {
+            event.preventDefault();
+            return;
+        }
+        leaving = true;
+        // A lost connection or a file download leaves the page in place, so the forms have to work again.
+        window.setTimeout(() => { leaving = false; }, 10000);
+    });
+    window.addEventListener('beforeunload', (event) => {
+        if (!leaving && unsavedCrfForms.size) event.preventDefault();
+    });
+    window.addEventListener('pageshow', () => { leaving = false; });
+}

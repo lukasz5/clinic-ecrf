@@ -9,8 +9,10 @@ use App\Models\Subject;
 use App\Models\User;
 use App\Services\Audit\AuditTrailService;
 use App\Services\Audit\CanonicalJson;
+use App\Services\Clinical\ActiveConsentGate;
 use App\Services\Clinical\ActiveStudyBuildGate;
 use App\Services\Clinical\SoftFreezeService;
+use App\Services\Clinical\VisitExpectationService;
 use App\Services\DataManagement\DataReviewService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +26,8 @@ class CrfRepeatingGroupService
         private readonly CrfRuleExecutionService $ruleExecutions,
         private readonly CrfRecordSnapshotService $snapshots,
         private readonly ActiveStudyBuildGate $studyBuilds,
+        private readonly ActiveConsentGate $consents,
+        private readonly VisitExpectationService $expectations,
         private readonly SoftFreezeService $softFreezes,
         private readonly DataReviewService $reviews,
         private readonly AuditTrailService $audit,
@@ -47,9 +51,10 @@ class CrfRepeatingGroupService
                 ->count();
             if (isset($group['max_rows']) && $activeCount >= (int) $group['max_rows']) {
                 throw ValidationException::withMessages([
-                    'group_path' => 'Grupa osiągnęła maksymalną liczbę aktywnych wierszy.',
+                    'group_path' => 'Tabela ma już największą dozwoloną liczbę wierszy.',
                 ]);
             }
+            $data = $this->asStored($data);
             $canonical = CanonicalJson::encode($data);
             if (strlen($canonical) > (int) config('clinic.crf.max_payload_bytes')) {
                 throw ValidationException::withMessages(['data' => 'Wiersz grupy przekracza dopuszczalny rozmiar.']);
@@ -96,6 +101,7 @@ class CrfRepeatingGroupService
                 throw ValidationException::withMessages(['expected_row_revision' => 'Wiersz został zmieniony w innej sesji.']);
             }
             $before = $row->data;
+            $data = $this->asStored($data);
             $canonical = CanonicalJson::encode($data);
             if (strlen($canonical) > (int) config('clinic.crf.max_payload_bytes')) {
                 throw ValidationException::withMessages(['data' => 'Wiersz grupy przekracza dopuszczalny rozmiar.']);
@@ -126,7 +132,7 @@ class CrfRepeatingGroupService
             $row = CrfRepeatingGroupRow::query()->whereKey($row->id)->lockForUpdate()->firstOrFail();
             [$instance] = $this->lockContext($row->formInstance, $row->group_path, $expectedInstanceRevision, $reason, true);
             if ($row->status !== 'active' || $row->revision !== $expectedRowRevision) {
-                throw ValidationException::withMessages(['expected_row_revision' => 'Wiersz został zmieniony albo już ma tombstone.']);
+                throw ValidationException::withMessages(['expected_row_revision' => 'Wiersz został zmieniony albo usunięty w innej sesji.']);
             }
             $before = $row->data;
             $row->update([
@@ -157,12 +163,17 @@ class CrfRepeatingGroupService
         $locked = CrfFormInstance::query()->whereKey($instance->id)->lockForUpdate()->firstOrFail();
         $locked->loadMissing('form', 'visit.subject.study.tenant');
         $this->softFreezes->assertInstanceWritable($locked);
-        $this->studyBuilds->assertInstance($locked);
+        $build = $this->studyBuilds->assertInstance($locked);
+        if ($build !== null) {
+            $subject = $locked->visit->subject;
+            $this->consents->assertActive($subject, 'main_icf', $subject->consentLanguage());
+            $this->expectations->assertCompletable($locked);
+        }
         if (! $locked->visit->subject->allowsClinicalDataCollection() && ! $locked->visit->subject->allowsCorrectionOf($locked)) {
-            throw ValidationException::withMessages(['consent' => 'Zmiana grupy wymaga aktywnej zgody i aktywnego uczestnika.']);
+            throw ValidationException::withMessages(['consent' => 'Zmiana tabeli wymaga aktywnej zgody głównej i aktywnego statusu uczestnika.']);
         }
         if ($locked->revision !== $expectedInstanceRevision) {
-            throw ValidationException::withMessages(['expected_instance_revision' => 'Formularz został zmieniony w innej sesji.']);
+            throw ValidationException::withMessages(['expected_instance_revision' => 'Formularz został zmieniony w innej sesji. Sprawdź aktualne dane i zapisz ponownie.']);
         }
         if (in_array($locked->status, [FormStatus::Signed, FormStatus::Locked], true)) {
             throw ValidationException::withMessages(['status' => 'Podpisany lub zablokowany formularz nie może być edytowany.']);
@@ -172,7 +183,7 @@ class CrfRepeatingGroupService
         }
         $group = $this->validator->groupDefinition($locked->form->schema_definition, $groupPath);
         if (! $group) {
-            throw ValidationException::withMessages(['group_path' => 'Grupa nie należy do opublikowanego schematu clinic-crf.v3.']);
+            throw ValidationException::withMessages(['group_path' => 'Tabela nie należy do opublikowanej wersji formularza.']);
         }
 
         return [$locked, $group];
@@ -234,5 +245,11 @@ class CrfRepeatingGroupService
             $reason ?: 'Repeating group row recorded',
             $request,
         );
+    }
+
+    /** JSON keeps no difference between 2 and 2.0, so the hash is counted from the stored form. */
+    private function asStored(array $data): array
+    {
+        return json_decode(json_encode($data, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
     }
 }

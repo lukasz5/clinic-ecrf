@@ -60,11 +60,10 @@ Rozpocznij od [Role i uprawnienia](Role-i-uprawnienia), a następnie przejdź do
 
 ## Funkcje bez ekranu
 
-W wersji 0.6.2 program ma te funkcje po stronie serwera, ale nie ma dla nich formularzy ani przycisków. Zanim uwzględnisz je w planie badania, uzgodnij z administratorem środowiska, kto i w jaki sposób je obsłuży.
+W wersji 0.7.0 program ma te funkcje po stronie serwera, ale nie ma dla nich formularzy ani przycisków. Zanim uwzględnisz je w planie badania, uzgodnij z administratorem środowiska, kto i w jaki sposób je obsłuży.
 
 | Funkcja | Co działa na ekranach | Czego brakuje |
 | --- | --- | --- |
-| Grupy powtarzalne `clinic-crf.v3` | Zapis i publikacja definicji | Dodawanie i korekta wierszy w formularzu uczestnika |
 | Query | Pytanie, odpowiedź, rozstrzygnięcie, zamknięcie, ponowne otwarcie | Priorytet, termin, osoba odpowiedzialna i eskalacja |
 | PV, E2B(R3), produkt badany, wyroby i IVD | Wybór profilu, dodatkowe uprawnienia, listy tylko do odczytu | Zakładanie i prowadzenie spraw, wydania, odślepienie, rejestracja wyrobów i próbek |
 | Dowody eConsent i ePRO | Decyzje o zgodzie zapisywane przez ośrodek | Przegląd dowodów przesłanych z zewnętrznej aplikacji |

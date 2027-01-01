@@ -2,7 +2,7 @@
 
 Panel procesów regulowanych obsługuje profile A, B, C, D i MIXED. Zakres funkcji jest aktywowany dla konkretnego badania i łączony z rolą, szkoleniem oraz dodatkowym uprawnieniem. Otworzysz go z karty badania odnośnikiem `Konfiguracja funkcji regulowanych`.
 
-> W wersji 0.6.2 panel ma formularze do wyboru profilu i do dodatkowych uprawnień. Sprawy PV, komunikaty E2B(R3), zestawy produktu badanego, wyroby i próbki pokazuje na listach tylko do odczytu. Procesy opisane niżej działają po stronie serwera i do codziennej pracy wymagają wdrożenia.
+> W wersji 0.7.0 panel ma formularze do wyboru profilu i do dodatkowych uprawnień. Sprawy PV, komunikaty E2B(R3), zestawy produktu badanego, wyroby i próbki pokazuje na listach tylko do odczytu. Procesy opisane niżej działają po stronie serwera i do codziennej pracy wymagają wdrożenia.
 
 ## Skonfiguruj profil
 

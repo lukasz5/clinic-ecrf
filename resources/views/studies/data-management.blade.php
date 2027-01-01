@@ -41,7 +41,7 @@
                 @php($details = array_filter([
                     'Rewizja' => $task['revision'] ?? null,
                     'Błędy walidacji' => $task['validation_error_count'] ?? null,
-                    'Pole' => $task['field_path'] ?? null,
+                    'Pole' => $task['field_label'] ?? null,
                     'Wiek zapytania w dniach' => $task['age_days'] ?? null,
                     'Typ weryfikacji' => isset($task['review_type']) ? strtoupper($task['review_type']) : null,
                     'Numer blokady' => $task['generation'] ?? null,

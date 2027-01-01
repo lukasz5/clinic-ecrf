@@ -36,7 +36,11 @@ class CdiscOdmExportService
         foreach ($forms as $form) {
             $formOid = $this->formOid($form);
             $groupOid = 'IG.'.$this->oid($formOid);
-            $xml .= '      <FormDef OID="'.$this->x($formOid).'" Name="'.$this->x((string) $form['name']).'" Repeating="No"><ItemGroupRef ItemGroupOID="'.$this->x($groupOid).'" Mandatory="No"/></FormDef>'."\n";
+            $xml .= '      <FormDef OID="'.$this->x($formOid).'" Name="'.$this->x((string) $form['name']).'" Repeating="No"><ItemGroupRef ItemGroupOID="'.$this->x($groupOid).'" Mandatory="No"/>';
+            foreach ($form['groups'] as $group) {
+                $xml .= '<ItemGroupRef ItemGroupOID="'.$this->x($this->rowGroupOid($form, $group)).'" Mandatory="'.(((int) ($group['min_rows'] ?? 0)) > 0 ? 'Yes' : 'No').'"/>';
+            }
+            $xml .= "</FormDef>\n";
         }
         foreach ($forms as $form) {
             $formOid = $this->formOid($form);
@@ -46,10 +50,21 @@ class CdiscOdmExportService
                 $xml .= '        <ItemRef ItemOID="'.$this->x($this->itemOid($form, (string) $field['path'])).'" Mandatory="'.(($field['required'] ?? false) ? 'Yes' : 'No').'"/>'."\n";
             }
             $xml .= "      </ItemGroupDef>\n";
+            foreach ($form['groups'] as $group) {
+                $xml .= '      <ItemGroupDef OID="'.$this->x($this->rowGroupOid($form, $group)).'" Name="'.$this->x((string) $group['label']).'" Repeating="Yes">'."\n";
+                foreach ($group['fields'] as $field) {
+                    $xml .= '        <ItemRef ItemOID="'.$this->x($this->itemOid($form, $this->rowItemPath($group, $field))).'" Mandatory="'.(($field['required'] ?? false) ? 'Yes' : 'No').'"/>'."\n";
+                }
+                $xml .= "      </ItemGroupDef>\n";
+            }
         }
         foreach ($forms as $form) {
-            foreach ($form['fields'] as $field) {
-                $xml .= '      <ItemDef OID="'.$this->x($this->itemOid($form, (string) $field['path'])).'" Name="'.$this->x((string) ($field['label'] ?? $field['path'])).'" DataType="'.$this->x($this->dataType((string) ($field['type'] ?? 'string'))).'"';
+            $items = collect($form['fields'])->map(fn (array $field): array => [(string) $field['path'], $field]);
+            foreach ($form['groups'] as $group) {
+                $items = $items->concat(array_map(fn (array $field): array => [$this->rowItemPath($group, $field), $field], $group['fields']));
+            }
+            foreach ($items as [$itemPath, $field]) {
+                $xml .= '      <ItemDef OID="'.$this->x($this->itemOid($form, $itemPath)).'" Name="'.$this->x((string) ($field['label'] ?? $field['path'])).'" DataType="'.$this->x($this->dataType((string) ($field['type'] ?? 'string'))).'"';
                 if (in_array($this->dataType((string) ($field['type'] ?? 'string')), ['text', 'string'], true)) {
                     $xml .= ' Length="'.max(1, min(10000, (int) ($field['max_length'] ?? 4000))).'"';
                 }
@@ -112,15 +127,23 @@ class CdiscOdmExportService
                     $xml .= '        <FormData FormOID="'.$this->x($formOid).'"><ItemGroupData ItemGroupOID="'.$this->x($groupOid).'">'."\n";
                     foreach ($form['fields'] as $field) {
                         $path = (string) $field['path'];
-                        [$present, $value] = $this->readPath((array) ($formData['data'] ?? []), $path);
-                        // ODM absence represents missing data. A PHP null must
-                        // never be converted into an actual empty-string value.
-                        if (! $present || $value === null) {
-                            continue;
-                        }
-                        $xml .= '          <ItemData ItemOID="'.$this->x($this->itemOid($form, $path)).'" Value="'.$this->x($this->value($value)).'"/>'."\n";
+                        $xml .= $this->itemData($this->itemOid($form, $path), (array) ($formData['data'] ?? []), $path);
                     }
                     $xml .= "        </ItemGroupData>\n";
+                    foreach ($form['groups'] as $group) {
+                        // A snapshot holds the current state, so a deleted row stays only in the JSON file and the audit trail.
+                        $rows = collect($formData['repeating_group_rows'] ?? [])
+                            ->where('group_path', $group['path'])->where('status', 'active')->sortBy('position');
+                        foreach ($rows as $row) {
+                            $xml .= '        <ItemGroupData ItemGroupOID="'.$this->x($this->rowGroupOid($form, $group))
+                                .'" ItemGroupRepeatKey="'.$this->x((string) $row['position'])
+                                .'" clinic:RowUUID="'.$this->x((string) $row['uuid']).'">'."\n";
+                            foreach ($group['fields'] as $field) {
+                                $xml .= $this->itemData($this->itemOid($form, $this->rowItemPath($group, $field)), (array) $row['data'], (string) $field['path']);
+                            }
+                            $xml .= "        </ItemGroupData>\n";
+                        }
+                    }
                     if (($formData['signatures'] ?? []) !== []) {
                         $xml .= "          <clinic:Signatures>\n";
                         foreach ($formData['signatures'] as $signature) {
@@ -168,6 +191,7 @@ class CdiscOdmExportService
             'name' => $form['name'],
             'version' => $form['version'],
             'fields' => array_values($form['schema_definition']['fields'] ?? []),
+            'groups' => array_values($form['schema_definition']['groups'] ?? []),
         ];
     }
 
@@ -209,6 +233,37 @@ class CdiscOdmExportService
     private function itemOid(array $form, string $path): string
     {
         return 'IT.'.Str::upper($this->oid((string) $form['code'])).'.V'.(int) $form['version'].'.'.$this->oid($path);
+    }
+
+    private function rowGroupOid(array $form, array $group): string
+    {
+        return 'IG.'.$this->oid($this->formOid($form)).'.G.'.$this->oid((string) $group['path']);
+    }
+
+    /** Field paths are lower case, so the G segment keeps table items apart from ordinary fields. */
+    private function rowItemPath(array $group, array $field): string
+    {
+        return 'G.'.$group['path'].'.'.$field['path'];
+    }
+
+    private function itemData(string $itemOid, array $data, string $path): string
+    {
+        [$present, $value] = $this->readPath($data, $path);
+
+        // ODM absence represents missing data. A PHP null must
+        // never be converted into an actual empty-string value.
+        if (! $present || $value === null) {
+            return '';
+        }
+        // A documented missing-data code is no value of the declared type.
+        if (is_array($value) && is_array($value['__missing'] ?? null)) {
+            $reason = (string) ($value['__missing']['reason'] ?? '');
+
+            return '          <ItemData ItemOID="'.$this->x($itemOid).'" IsNull="Yes" clinic:MissingCode="'.$this->x((string) ($value['__missing']['code'] ?? '')).'"'
+                .($reason === '' ? '' : ' clinic:MissingReason="'.$this->x($reason).'"').'/>'."\n";
+        }
+
+        return '          <ItemData ItemOID="'.$this->x($itemOid).'" Value="'.$this->x($this->value($value)).'"/>'."\n";
     }
 
     private function oid(string $value): string

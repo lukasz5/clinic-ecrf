@@ -528,7 +528,8 @@ final class RegulatedReconstructionDatasetService
                         $before = $rows[$table]->count();
                         $selected = $descriptor['model']::query()->whereIn($column, $targetIds)->get();
                         $this->mergeRows($rows[$table], $selected);
-                        if ($rows[$table]->count() !== $before) {
+                        // The upward pass may have added these rows already, yet their own evidence still has to follow.
+                        if ($rows[$table]->count() !== $before || ($selected->isNotEmpty() && ! ($lineage[$table] ?? false))) {
                             $lineage[$table] = true;
                             $changed = true;
                         }
@@ -572,7 +573,7 @@ final class RegulatedReconstructionDatasetService
                     }
                     $before = $rows[$table]->count();
                     $this->mergeRows($rows[$table], collect([$candidate]));
-                    if ($rows[$table]->count() !== $before) {
+                    if ($rows[$table]->count() !== $before || ! ($lineage[$table] ?? false)) {
                         $lineage[$table] = true;
                         $changed = true;
                     }

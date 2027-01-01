@@ -7,6 +7,7 @@ use App\Models\ClinicalExport;
 use App\Models\Study;
 use App\Models\Subject;
 use App\Models\User;
+use App\Support\CrfFieldCatalog;
 use BackedEnum;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -306,6 +307,10 @@ class ClinicalExportSnapshotBuilder
                 foreach ($visit['forms'] as $form) {
                     $flat = $this->flatten($form['data']);
                     foreach ($form['repeating_group_rows'] ?? [] as $row) {
+                        // This file has no row status, so a deleted row would look like a current answer.
+                        if ($row['status'] !== 'active') {
+                            continue;
+                        }
                         foreach ($this->flatten($row['data']) as $path => $value) {
                             $flat['groups.'.$row['group_path'].'.'.$row['uuid'].'.'.$path] = $value;
                         }
@@ -344,13 +349,15 @@ class ClinicalExportSnapshotBuilder
             ? 'Certified copy uczestnika'
             : 'Kontrolowany eksport badania';
         $subjectSections = '';
+        $zones = array_column($clinicalData['sites'] ?? [], 'timezone', 'code');
         foreach ($clinicalData['subjects'] as $subject) {
             $formSections = '';
             foreach ($subject['visits'] as $visit) {
                 foreach ($visit['forms'] as $form) {
                     $formSections .= '<section><h4>'.$this->h($visit['code'].' / '.$form['form']['code'].' v'.$form['form']['version']).'</h4>'
                         .'<p>Status: '.$this->h($form['status']).'; rewizja: '.$this->h((string) $form['revision']).'; SHA-256: '.$this->h((string) $form['data_sha256']).'</p>'
-                        .'<pre>'.$this->h(json_encode($form['data'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)).'</pre></section>';
+                        .'<pre>'.$this->h(json_encode($form['data'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)).'</pre>'
+                        .$this->groupTablesHtml($form, $zones[$subject['site_code']] ?? 'UTC').'</section>';
                 }
             }
             $subjectSections .= '<article><h3>'.$this->h('Uczestnik '.$subject['subject_key']).'</h3>'
@@ -363,6 +370,31 @@ class ClinicalExportSnapshotBuilder
             .'<table><tr><th>Uczestnicy</th><th>Wizyty</th><th>CRF</th><th>Query</th><th>Podpisy</th><th>Audit</th></tr><tr>'
             .'<td>'.$counts['subjects'].'</td><td>'.$counts['visits'].'</td><td>'.$counts['form_instances'].'</td><td>'.$counts['queries'].'</td><td>'.$counts['signatures'].'</td><td>'.$counts['audit_events'].'</td></tr></table>'
             .'<p>Dokument nie zawiera identity vault reference, adresów e-mail personelu, adresów IP ani user-agent.</p>'.$subjectSections.'</body></html>';
+    }
+
+    /** A printed copy shows deleted rows too, marked and with the reason. */
+    private function groupTablesHtml(array $form, string $timezone): string
+    {
+        $html = '';
+        foreach ($form['form']['schema_definition']['groups'] ?? [] as $group) {
+            $html .= '<h5>'.$this->h((string) $group['label']).'</h5><table><tr><th>Nr</th>';
+            foreach ($group['fields'] as $field) {
+                $html .= '<th>'.$this->h($field['label'].(($field['unit'] ?? null) ? " ({$field['unit']})" : '')).'</th>';
+            }
+            $html .= '<th>Stan</th></tr>';
+            foreach (collect($form['repeating_group_rows'] ?? [])->where('group_path', $group['path'])->sortBy('position') as $row) {
+                $html .= '<tr><td>'.$this->h((string) $row['position']).'</td>';
+                foreach ($group['fields'] as $field) {
+                    $html .= '<td>'.$this->h(CrfFieldCatalog::display($field, data_get($row['data'], $field['path']), $timezone, 'Y-m-d H:i P')).'</td>';
+                }
+                $html .= '<td>'.$this->h($row['status'] === 'active'
+                    ? 'aktualny, rewizja '.$row['revision']
+                    : 'usunięty '.CrfFieldCatalog::localTime((string) $row['tombstoned_at'], $timezone, 'Y-m-d H:i P').', powód: '.$row['tombstone_reason']).'</td></tr>';
+            }
+            $html .= '</table>';
+        }
+
+        return $html;
     }
 
     private function subject(Subject $subject, array $userUuids): array

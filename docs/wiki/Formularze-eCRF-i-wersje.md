@@ -13,7 +13,7 @@ Przygotuj specyfikację przed wejściem do aplikacji:
 - jednostkę, dopuszczalny zakres oraz listę wartości;
 - zasady wartości brakującej i dat częściowych;
 - reguły pojedynczego pola i bezpieczne reguły między polami;
-- dla `clinic-crf.v3`: definicje grup powtarzalnych i obliczeń serwerowych. Wersja 0.6.2 przyjmuje takie definicje, ale nie ma ekranu do wpisywania wierszy grupy;
+- dla `clinic-crf.v3`: tabele z powtarzalnymi wierszami (grupy), dozwoloną liczbę wierszy i obliczenia serwerowe;
 - przypadki testowe prawidłowe, graniczne i odrzucane.
 
 ## Utwórz wersję roboczą
@@ -40,6 +40,38 @@ Sprawdź schemat w kontrolowanym środowisku testowym. Reguły powinny odpowiada
 5. Sprawdź nową pozycję w `Wersje formularzy CRF` oraz skrót integralności.
 
 Definicja jest walidowana po stronie serwera. Nieprawidłowa ścieżka, typ, zakres, reguła, grupa albo kalkulacja powoduje odrzucenie całego draftu.
+
+### Dodaj tabelę z powtarzalnymi wierszami
+
+Wizualny Maker nie projektuje tabel, więc definicję `clinic-crf.v3` wpisujesz jako JSON. Przykład listy leków, do której ośrodek dopisuje najwyżej 50 wierszy:
+
+```json
+{
+  "version": "clinic-crf.v3",
+  "fields": [
+    {"path": "any_medication", "label": "Czy uczestnik przyjmuje leki", "type": "choice", "options": ["tak", "nie"], "required": true}
+  ],
+  "groups": [
+    {
+      "path": "medications",
+      "label": "Leki towarzyszące",
+      "min_rows": 0,
+      "max_rows": 50,
+      "fields": [
+        {"path": "name", "label": "Nazwa leku", "type": "string", "required": true},
+        {"path": "dose", "label": "Dawka", "type": "number", "min": 0},
+        {"path": "unit", "label": "Jednostka", "type": "choice", "options": ["mg", "g", "ml", "j.m."]},
+        {"path": "started", "label": "Data rozpoczęcia", "type": "partial_date", "missing_codes": ["unknown"]},
+        {"path": "ongoing", "label": "Nadal przyjmuje", "type": "boolean"}
+      ]
+    }
+  ]
+}
+```
+
+- Ścieżka tabeli nie może być początkiem ścieżki zwykłego pola. Razem ze ścieżką kolumny albo kodem reguły może mieć najwyżej 122 znaki.
+- `min_rows` większe od zera blokuje zakończenie formularza bez wiersza. Gdy lista może być pusta, dodaj zwykłe pytanie, tak jak w przykładzie. Wtedy wiadomo, że ośrodek zapytał.
+- Wiersze wpisuje się w formularzu uczestnika, co opisuje strona [Wizyty i wprowadzanie danych](Wizyty-i-wprowadzanie-danych).
 
 ### Importuj pakiet Studio
 
@@ -68,9 +100,9 @@ Zatwierdzenie metadanych powinno być niezależne od osoby przygotowującej wers
 
 1. Porównaj kod, nazwę i numer wersji ze specyfikacją.
 2. Sprawdź wszystkie pola, jednostki, wartości brakujące i słowniki.
-3. Uruchom przypadki testowe w eCRF Studio Reader, w tym wartości graniczne i niepoprawne. Clinic eCRF nie ma osobnego ekranu do testowania reguł.
+3. Uruchom przypadki testowe w eCRF Studio Reader, w tym wartości graniczne i niepoprawne. Clinic eCRF nie ma osobnego ekranu do testowania reguł, a Reader nie otwiera definicji `clinic-crf.v3`.
 4. Dla reguł między polami przetestuj oba wyniki warunku.
-5. Jeżeli definicja zawiera grupy powtarzalne, ustal przed publikacją, jak zespół wprowadzi wiersze. Program nie ma do tego ekranu w wersji 0.6.2.
+5. Definicję `clinic-crf.v3` opublikuj najpierw w osobnym badaniu testowym z uczestnikami syntetycznymi. Sprawdź tam dodanie, poprawę i usunięcie wiersza, obie granice liczby wierszy oraz wyniki reguł. Dopiero potem publikuj ją we właściwym badaniu.
 6. Dla pól pochodnych sprawdź wynik obliczenia serwerowego i zaokrąglenie.
 7. Potwierdź zgodność z harmonogramem, eksportem i mapowaniami integracyjnymi.
 8. Druga osoba otwiera `Przejrzyj definicję` i wybiera `Opublikuj`.

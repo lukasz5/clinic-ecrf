@@ -12,7 +12,7 @@ Monitor otwiera formularz uczestnika, wybiera typ przeglądu, zapisuje wynik i e
 
 1. Otwórz formularz na karcie uczestnika.
 2. W `Weryfikacja danych źródłowych` wybierz `SDV` albo `SDR`.
-3. Pozostaw `Ścieżka pola` pustą dla całego eCRF albo wpisz dokładną ścieżkę pola, na przykład `vitals.systolic`.
+3. W polu `Zakres` pozostaw `Cały eCRF` albo wybierz pole, tabelę lub pole konkretnego wiersza.
 4. Dodaj rzeczową uwagę, jeżeli wymaga tego plan monitorowania.
 5. Wybierz przycisk zapisu weryfikacji. Jego nazwa zawiera numer bieżącej rewizji.
 

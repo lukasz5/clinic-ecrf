@@ -14,7 +14,7 @@ return [
         'repository_url' => env('CLINIC_REPOSITORY_URL', 'https://github.com/lukasz5/clinic-ecrf'),
         'license_name' => 'AGPL-3.0',
         'license_url' => 'https://www.gnu.org/licenses/agpl-3.0.html',
-        'version' => '0.6.2',
+        'version' => '0.7.0',
     ],
 
     /*
@@ -31,12 +31,12 @@ return [
      * i mapa strony. Zmieniaj go tylko razem z treścią.
      */
     'updated_at' => [
-        'landing' => '2026-12-29',
+        'landing' => '2027-01-01',
         'white-label' => '2026-12-29',
         'ecrf-guide' => '2026-12-29',
         'ecrf-pricing' => '2026-12-29',
         'ecrf-comparison' => '2026-12-29',
-        'tutorials' => '2026-12-24',
+        'tutorials' => '2027-01-01',
         'contact' => '2026-12-24',
     ],
 ];

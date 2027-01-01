@@ -2,6 +2,7 @@
 
 namespace App\Services\Crf;
 
+use App\Support\CrfFieldCatalog;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -9,14 +10,30 @@ use Throwable;
 
 class CrfInputNormalizer
 {
+    /** Request rules for the `fields` rows that the form screens send. */
+    public const FIELD_RULES = [
+        'fields' => ['required_without:data', 'array'],
+        'fields.*' => ['array'],
+        'fields.*.path' => ['required_with:fields', 'string'],
+        'fields.*.value' => ['sometimes', 'nullable'],
+        'fields.*.values' => ['sometimes', 'array'],
+        'fields.*.values.*' => ['string', 'max:500'],
+        'fields.*.missing_code' => ['sometimes', 'nullable', 'string', 'max:40'],
+        'fields.*.missing_reason' => ['sometimes', 'nullable', 'string', 'max:1000'],
+        'fields.*.partial_year' => ['sometimes', 'nullable', 'string', 'max:4'],
+        'fields.*.partial_month' => ['sometimes', 'nullable', 'string', 'max:2'],
+        'fields.*.partial_day' => ['sometimes', 'nullable', 'string', 'max:2'],
+    ];
+
     /**
      * Convert schema-driven HTML rows into the nested, typed CRF payload.
      * Paths and types always come from the published schema, never from the browser.
+     * The stored answers let an untouched time keep its seconds and offset.
      */
-    public function normalize(array $schema, array $rows, string $timezone): array
+    public function normalize(array $schema, array $rows, string $timezone, array $stored = []): array
     {
         $definitions = collect($schema['fields'] ?? [])->keyBy('path');
-        $v2 = ($schema['version'] ?? null) === 'clinic-crf.v2';
+        $advanced = in_array($schema['version'] ?? null, ['clinic-crf.v2', 'clinic-crf.v3'], true);
         $payload = [];
         $seen = [];
 
@@ -44,7 +61,7 @@ class CrfInputNormalizer
             $hasValue = ! ($value === null || $value === '' || $value === []);
 
             if ($missingCode !== '') {
-                if (! $v2 || ! in_array($missingCode, $definition['missing_codes'] ?? [], true)) {
+                if (! $advanced || ! in_array($missingCode, $definition['missing_codes'] ?? [], true)) {
                     throw ValidationException::withMessages([
                         "fields.$index.missing_code" => 'Kod braku danych nie jest dozwolony dla tego pola.',
                     ]);
@@ -75,9 +92,9 @@ class CrfInputNormalizer
             }
 
             if ($definition['type'] === 'partial_date') {
-                if (! $v2) {
+                if (! $advanced) {
                     throw ValidationException::withMessages([
-                        "fields.$index.value" => 'Data częściowa wymaga schematu clinic-crf.v2.',
+                        "fields.$index.value" => 'Data częściowa wymaga schematu clinic-crf.v2 albo nowszego.',
                     ]);
                 }
                 if (! $hasPartialInput && ! $hasValue) {
@@ -99,7 +116,7 @@ class CrfInputNormalizer
                 'integer' => $this->integer($value, $index),
                 'number' => $this->number($value, $index),
                 'boolean' => $this->boolean($value, $index),
-                'datetime' => $this->dateTime($value, $timezone, $index),
+                'datetime' => $this->dateTime($value, $timezone, $index, Arr::get($stored, $path)),
                 'multichoice' => $value,
                 default => is_scalar($value) ? (string) $value : throw ValidationException::withMessages([
                     "fields.$index.value" => 'Nieprawidłowa wartość pola CRF.',
@@ -188,10 +205,15 @@ class CrfInputNormalizer
         };
     }
 
-    private function dateTime(mixed $value, string $timezone, int|string $index): string
+    private function dateTime(mixed $value, string $timezone, int|string $index, mixed $stored): string
     {
         if (! is_string($value)) {
             throw ValidationException::withMessages(["fields.$index.value" => 'Nieprawidłowa data i czas.']);
+        }
+
+        // The screen shows minutes of local time; the record may hold more than that.
+        if (is_string($stored) && CrfSchemaValidator::validDateTime($stored) && CrfFieldCatalog::localTime($stored, $timezone, 'Y-m-d\TH:i') === $value) {
+            return $stored;
         }
 
         try {

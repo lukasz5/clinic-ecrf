@@ -11,10 +11,10 @@ use App\Models\StudyMembership;
 use App\Models\User;
 use App\Services\Audit\AuditTrailService;
 use App\Services\Audit\CanonicalJson;
+use App\Support\CrfFieldCatalog;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -40,9 +40,8 @@ class DataQueryLifecycleService
             }
 
             $fieldPath = (string) $data['field_path'];
-            $knownPaths = collect($lockedInstance->form->schema_definition['fields'] ?? [])->pluck('path');
-            if (! $knownPaths->contains($fieldPath)) {
-                $this->invalid('field_path', 'Pole nie istnieje w wersji formularza.');
+            if (! array_key_exists($fieldPath, CrfFieldCatalog::targets($lockedInstance))) {
+                $this->invalid('field_path', 'Pole nie istnieje w tej wersji formularza albo jego wiersz usunięto z tabeli.');
             }
 
             if ($lockedInstance->queries()
@@ -83,7 +82,7 @@ class DataQueryLifecycleService
                 'priority' => $query->priority,
                 'assigned_to_uuid' => $assignee?->uuid,
                 'due_at' => $query->due_at?->toIso8601String(),
-                'current_value' => Arr::get($lockedInstance->data ?? [], $query->field_path),
+                'current_value' => CrfFieldCatalog::value($lockedInstance, $query->field_path),
             ]);
             $this->recordAudit($query, $event, $actor, $request);
 

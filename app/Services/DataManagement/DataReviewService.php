@@ -6,6 +6,7 @@ use App\Models\CrfFormInstance;
 use App\Models\DataReviewMark;
 use App\Models\User;
 use App\Services\Audit\AuditTrailService;
+use App\Support\CrfFieldCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -39,8 +40,7 @@ class DataReviewService
             }
 
             if ($fieldPath !== null) {
-                $knownPaths = collect($locked->form->schema_definition['fields'] ?? [])->pluck('path');
-                if (! $knownPaths->contains($fieldPath)) {
+                if (! array_key_exists($fieldPath, CrfFieldCatalog::targets($locked))) {
                     throw ValidationException::withMessages(['field_path' => 'Pole nie istnieje w tej wersji CRF.']);
                 }
             }

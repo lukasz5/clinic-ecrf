@@ -12,6 +12,7 @@ use App\Models\Study;
 use App\Models\User;
 use App\Services\Clinical\ClinicalAccessService;
 use App\Services\Privacy\PrivacyProcessingGuard;
+use App\Support\CrfFieldCatalog;
 
 class DataManagementDashboardService
 {
@@ -37,7 +38,7 @@ class DataManagementDashboardService
                 $query->where('study_id', $study->id);
                 $scopeSubjects($query);
             })
-            ->with('instance.form', 'instance.visit.subject.site')
+            ->with('instance.form', 'instance.repeatingGroupRows', 'instance.visit.subject.site')
             ->orderBy('opened_at')
             ->limit(100)
             ->get();
@@ -57,7 +58,7 @@ class DataManagementDashboardService
                 $query->where('study_id', $study->id);
                 $scopeSubjects($query);
             })
-            ->with('instance.form', 'instance.visit.subject.site')
+            ->with('instance.form', 'instance.repeatingGroupRows', 'instance.visit.subject.site')
             ->latest('invalidated_at')
             ->limit(100)
             ->get();
@@ -105,6 +106,7 @@ class DataManagementDashboardService
             [
                 'query_uuid' => $query->uuid,
                 'field_path' => $query->field_path,
+                'field_label' => CrfFieldCatalog::label($query->instance, $query->field_path),
                 'opened_at' => $query->opened_at?->toIso8601String(),
                 'age_days' => $query->opened_at?->diffInDays(now()),
             ],
@@ -117,6 +119,7 @@ class DataManagementDashboardService
                 'review_uuid' => $review->uuid,
                 'review_type' => $review->review_type,
                 'field_path' => $review->field_path,
+                'field_label' => $review->field_path === null ? null : CrfFieldCatalog::label($review->instance, $review->field_path),
                 'invalidated_by_revision' => $review->invalidated_by_revision,
             ],
         ));

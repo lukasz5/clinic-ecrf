@@ -77,6 +77,7 @@ class SubjectController extends Controller
             'site', 'consents' => fn ($query) => $query->latest('decision_at'),
             'eligibilityAssessments' => fn ($query) => $query->latest('assessed_at'),
             'visits.formInstances.form', 'visits.formInstances.queries', 'visits.formInstances.expectation',
+            'visits.formInstances.repeatingGroupRows.tombstonedBy',
             'visits.formInstances.signatures.invalidation',
             'visits.formInstances.reviews.reviewer',
             'visits.formInstances.unlockRequests.requester',

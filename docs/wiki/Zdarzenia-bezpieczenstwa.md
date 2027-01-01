@@ -18,7 +18,7 @@ Wybierz `Zarejestruj zdarzenie`. Formularz nie ma osobnych pól na związek przy
 
 Dla zdarzenia poważnego wybierz odpowiednie kryteria, na przykład zgon, zagrożenie życia, hospitalizację, niepełnosprawność, wadę wrodzoną albo inne zdarzenie istotne medycznie. Ocena medyczna, związek przyczynowy i oczekiwalność powinny wynikać z zatwierdzonego procesu sponsora.
 
-## Sprawy Safety, PV i E2B(R3) w wersji 0.6.2
+## Sprawy Safety, PV i E2B(R3) w wersji 0.7.0
 
 Program przechowuje sprawy, ich klasyfikację, terminy i uzupełnienia, ale ekrany pokazują je tylko do odczytu. Nie ma formularzy do założenia sprawy, przygotowania komunikatu E2B(R3) ani zapisania uzgodnienia PV. Opisane niżej procesy obsługuje strona serwera i wymagają one wdrożenia. Bez niego prowadź sprawy w zatwierdzonym systemie zewnętrznym.
 

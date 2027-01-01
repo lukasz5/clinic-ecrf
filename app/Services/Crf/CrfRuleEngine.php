@@ -6,7 +6,7 @@ use Illuminate\Support\Arr;
 
 class CrfRuleEngine
 {
-    public const VERSION = 'clinic-rule-engine.v1';
+    public const VERSION = 'clinic-rule-engine.v2';
 
     public function applyCalculations(array $schema, array $data, array $rows): array
     {
@@ -19,14 +19,20 @@ class CrfRuleEngine
             if ($valid && is_float($value) && isset($calculation['precision'])) {
                 $value = round($value, (int) $calculation['precision']);
             }
-            if ($valid) {
-                Arr::set($data, $calculation['target'], $value);
+            // JSON keeps no difference between 2 and 2.0, so the record and its hash use the integer.
+            if (is_float($value) && floor($value) === $value && abs($value) <= 9007199254740991) {
+                $value = (int) $value;
             }
+            // A component with a missing-data code gives no result. A failed calculation
+            // clears the field too, because the previous result no longer fits the record.
+            $unavailable = $valid && $this->isMissing($value);
+            $value = $valid && ! $unavailable ? $value : null;
+            Arr::set($data, $calculation['target'], $value);
             $results[] = [
                 'id' => $calculation['id'],
                 'target' => $calculation['target'],
-                'status' => $valid ? 'passed' : 'failed',
-                'value' => $valid ? $value : null,
+                'status' => $unavailable ? 'not_applicable' : ($valid ? 'passed' : 'failed'),
+                'value' => $value,
                 'message' => $error,
                 'expression' => $calculation['expression'],
             ];
@@ -66,7 +72,11 @@ class CrfRuleEngine
         }
 
         if ($operator === 'coalesce') {
-            return [true, collect($values)->first(fn ($value): bool => $value !== null), null];
+            return [true, collect($values)->first(fn ($value): bool => $value !== null && ! $this->isMissing($value)), null];
+        }
+        $missing = collect($values)->first(fn ($value): bool => $this->isMissing($value));
+        if ($missing !== null) {
+            return [true, $missing, null];
         }
         if (in_array($operator, ['min', 'max'], true)) {
             $values = array_values(array_filter($values, fn ($value): bool => is_int($value) || is_float($value)));
@@ -103,12 +113,18 @@ class CrfRuleEngine
             }
 
             return [true, $matching->filter(fn ($row): bool => Arr::has($row['data'] ?? [], (string) $field)
-                && Arr::get($row['data'] ?? [], (string) $field) !== null)->count(), null];
+                && Arr::get($row['data'] ?? [], (string) $field) !== null
+                && ! $this->isMissing(Arr::get($row['data'] ?? [], (string) $field)))->count(), null];
         }
 
         $values = $matching->map(fn ($row) => Arr::get($row['data'] ?? [], (string) $field))
             ->filter(fn ($value): bool => $value !== null)
             ->values();
+        // A total without one known component would look complete, so there is none.
+        $missing = $values->first(fn ($value): bool => $this->isMissing($value));
+        if ($missing !== null) {
+            return [true, $missing, null];
+        }
         if ($values->contains(fn ($value): bool => ! is_int($value) && ! is_float($value))) {
             return [false, null, 'Agregacja otrzymała wartość nienumeryczną.'];
         }
@@ -123,5 +139,10 @@ class CrfRuleEngine
             'avg' => [true, $values->avg(), null],
             default => [false, null, 'Nieobsługiwana agregacja.'],
         };
+    }
+
+    private function isMissing(mixed $value): bool
+    {
+        return is_array($value) && is_array($value['__missing'] ?? null);
     }
 }
